@@ -1174,9 +1174,16 @@ export class MinecraftEngine {
       if (t === 'day') this.dayTime = 1000;
       else if (t === 'noon') this.dayTime = 6000;
       else if (t === 'sunset') this.dayTime = 12000;
-      else if (t === 'night') this.dayTime = 14000;
-      else if (t === 'midnight') this.dayTime = 18000;
-      else if (!Number.isNaN(Number(t))) this.dayTime = Number(t) % 24000;
+      else if (t === 'night') {
+        this.dayTime = 14000;
+        this.mobSpawnTimer = 0.2;
+      } else if (t === 'midnight') {
+        this.dayTime = 18000;
+        this.mobSpawnTimer = 0.2;
+      } else if (!Number.isNaN(Number(t))) {
+        this.dayTime = Number(t) % 24000;
+        if (this.dayTime > 12800 && this.dayTime < 23200) this.mobSpawnTimer = 0.2;
+      }
       this.pushChat(`Set the time to ${Math.round(this.dayTime)}`, '#fde68a');
     } else if (cmd === 'weather') {
       if (arg1 === 'rain') {
@@ -1214,12 +1221,28 @@ export class MinecraftEngine {
       this.hunger = 20;
       this.saturation = 10;
       this.pushChat('Restored health and hunger.', '#a7f3d0');
+    } else if (cmd === 'summon') {
+      const mobArg = (arg1 || 'zombie').toLowerCase() as MobType;
+      const validMobs: MobType[] = ['zombie', 'skeleton', 'creeper', 'spider', 'enderman', 'cow', 'pig', 'sheep'];
+      if (validMobs.includes(mobArg)) {
+        const fwdX = -Math.sin(this.yaw);
+        const fwdZ = -Math.cos(this.yaw);
+        const sx = Math.floor(this.playerPos.x + fwdX * 5);
+        const sz = Math.floor(this.playerPos.z + fwdZ * 5);
+        const sy = this.world.getTopSolidY(sx, sz);
+        const mob = createMobEntity(this.nextEntityId++, mobArg, new THREE.Vector3(sx + 0.5, sy, sz + 0.5));
+        this.scene.add(mob.group);
+        this.mobs.push(mob);
+        this.pushChat(`Summoned new ${mobArg}`, '#a7f3d0');
+      } else {
+        this.pushChat('Usage: /summon <zombie|skeleton|creeper|spider|enderman|cow|pig|sheep>', '#fca5a5');
+      }
     } else if (cmd === 'clear') {
       this.hotbar.fill(null);
       this.inventory.fill(null);
       this.pushChat('Cleared player inventory.', '#fde68a');
     } else if (cmd === 'help') {
-      this.pushChat('Commands: /gamemode, /dimension, /time set, /weather, /give, /tp, /seed, /heal, /clear', '#d1d5db');
+      this.pushChat('Commands: /gamemode, /dimension, /time set, /weather, /give, /summon, /tp, /seed, /heal, /clear', '#d1d5db');
     } else {
       this.pushChat(`Unknown command: /${cmd}. Type /help`, '#fca5a5');
     }
@@ -2771,34 +2794,74 @@ export class MinecraftEngine {
     }
   }
 
+  private isSpawnAreaLit(x: number, y: number, z: number): boolean {
+    for (let dx = -5; dx <= 5; dx += 2) {
+      for (let dz = -5; dz <= 5; dz += 2) {
+        for (let dy = -1; dy <= 3; dy++) {
+          const b = this.world.getBlock(x + dx, y + dy, z + dz);
+          if (
+            b === BlockId.Torch ||
+            b === BlockId.Glowstone ||
+            b === BlockId.RedstoneLampOn ||
+            b === BlockId.Lava
+          ) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   private updateMobs(dt: number) {
-    const isNight = this.currentDimension === 'nether' || (this.dayTime > 13000 && this.dayTime < 23000);
+    const isNight = this.currentDimension === 'nether' || (this.dayTime > 12800 && this.dayTime < 23200);
     const dmgScale = this.gameMode === 'hardcore' ? 1.45 : 1.0;
 
-    // Periodic spawning around player
+    let passiveCount = 0;
+    let hostileCount = 0;
+    for (const m of this.mobs) {
+      if (m.hostile) hostileCount++;
+      else passiveCount++;
+    }
+
+    // Periodic spawning around player with separate Java passive (10) & hostile (14) caps
     this.mobSpawnTimer -= dt;
-    if (this.mobSpawnTimer <= 0 && this.mobs.length < 18) {
-      this.mobSpawnTimer = 5;
-      const angle = Math.random() * Math.PI * 2;
-      const dist = 16 + Math.random() * 14;
-      const sx = Math.floor(this.playerPos.x + Math.cos(angle) * dist);
-      const sz = Math.floor(this.playerPos.z + Math.sin(angle) * dist);
-      const sy = this.world.getTopSolidY(sx, sz);
-      const ground = this.world.getBlock(sx, sy - 1, sz);
-      if (ground !== BlockId.Water && ground !== BlockId.Lava && ground !== BlockId.Air) {
-        const spawnHostile =
-          (this.currentDimension === 'nether' || (isNight && Math.random() < 0.72)) &&
-          this.isSurvivalLike();
-        const pool: MobType[] =
-          this.currentDimension === 'nether'
-            ? ['skeleton', 'enderman', 'zombie']
-            : spawnHostile
-              ? ['zombie', 'skeleton', 'creeper', 'spider', 'enderman']
-              : ['sheep', 'cow', 'pig'];
-        const type = pool[Math.floor(Math.random() * pool.length)];
-        const mob = createMobEntity(this.nextEntityId++, type, new THREE.Vector3(sx + 0.5, sy, sz + 0.5));
-        this.scene.add(mob.group);
-        this.mobs.push(mob);
+    if (this.mobSpawnTimer <= 0) {
+      this.mobSpawnTimer = isNight ? 2.6 : 5.0;
+      const wantHostile = this.currentDimension === 'nether' || (isNight && Math.random() < 0.8);
+      const canSpawnHostile = wantHostile && hostileCount < 14;
+      const canSpawnPassive = !wantHostile && this.currentDimension === 'overworld' && passiveCount < 10;
+
+      if (canSpawnHostile || canSpawnPassive) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 14 + Math.random() * 14;
+        const sx = Math.floor(this.playerPos.x + Math.cos(angle) * dist);
+        const sz = Math.floor(this.playerPos.z + Math.sin(angle) * dist);
+        const sy = this.world.getTopSolidY(sx, sz);
+        const ground = this.world.getBlock(sx, sy - 1, sz);
+        const validGround = ground !== BlockId.Water && ground !== BlockId.Lava && ground !== BlockId.Air;
+
+        if (validGround && (!canSpawnHostile || !this.isSpawnAreaLit(sx, sy, sz))) {
+          const pool: MobType[] =
+            this.currentDimension === 'nether'
+              ? ['skeleton', 'enderman', 'zombie']
+              : canSpawnHostile
+                ? ['zombie', 'zombie', 'skeleton', 'creeper', 'spider', 'enderman']
+                : ['sheep', 'cow', 'pig'];
+          const type = pool[Math.floor(Math.random() * pool.length)];
+          const packSize = type === 'zombie' && hostileCount < 12 && Math.random() < 0.45 ? 2 : 1;
+          for (let p = 0; p < packSize; p++) {
+            const ox = sx + (p === 0 ? 0 : Math.round((Math.random() - 0.5) * 3));
+            const oz = sz + (p === 0 ? 0 : Math.round((Math.random() - 0.5) * 3));
+            const oy = this.world.getTopSolidY(ox, oz);
+            const g = this.world.getBlock(ox, oy - 1, oz);
+            if (g !== BlockId.Water && g !== BlockId.Lava && g !== BlockId.Air) {
+              const mob = createMobEntity(this.nextEntityId++, type, new THREE.Vector3(ox + 0.5, oy, oz + 0.5));
+              this.scene.add(mob.group);
+              this.mobs.push(mob);
+            }
+          }
+        }
       }
     }
 
