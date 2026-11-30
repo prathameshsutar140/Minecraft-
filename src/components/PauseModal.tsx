@@ -23,12 +23,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 p-4">
       {!showOptions ? (
-        <div className="w-full max-w-[380px] flex flex-col gap-3">
-          <h2 className="text-center text-lg font-bold text-white mc-text-shadow mb-2">
+        <div className="w-full max-w-[380px] flex flex-col gap-2.5">
+          <h2 className="text-center text-base font-bold text-white mc-text-shadow mb-2">
             Game Menu
           </h2>
-          <button onClick={onResume} className="mc-button mc-button-green h-11 text-sm cursor-pointer">
-            Resume Game
+          <button onClick={onResume} className="mc-button h-10 text-sm cursor-pointer">
+            Back to Game
           </button>
 
           <div className="grid grid-cols-2 gap-2">
@@ -48,7 +48,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={() => onCommand('/time set day')}
               className="mc-button h-10 text-xs cursor-pointer"
             >
-              Set Day
+              Time: Day
             </button>
           </div>
 
@@ -57,26 +57,26 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               onClick={() => onCommand('/time set night')}
               className="mc-button h-10 text-xs cursor-pointer"
             >
-              Set Night
+              Time: Night
             </button>
             <button
               onClick={() => onCommand('/weather rain')}
               className="mc-button h-10 text-xs cursor-pointer"
             >
-              Toggle Rain
+              Toggle Weather
             </button>
           </div>
 
           <button
             onClick={() => setShowOptions(true)}
-            className="mc-button h-11 text-sm cursor-pointer"
+            className="mc-button h-10 text-sm cursor-pointer"
           >
             Options...
           </button>
 
           <button
             onClick={onSaveAndQuit}
-            className="mc-button h-11 text-sm cursor-pointer mt-2"
+            className="mc-button h-10 text-sm cursor-pointer mt-1"
           >
             Save and Quit to Title
           </button>
@@ -104,7 +104,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               max={105}
               value={options.fov}
               onChange={(e) => onUpdateOptions({ fov: Number(e.target.value) })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -119,7 +119,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               max={8}
               value={options.renderDistance}
               onChange={(e) => onUpdateOptions({ renderDistance: Number(e.target.value) })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -134,7 +134,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               max={200}
               value={Math.round(options.mouseSensitivity * 100)}
               onChange={(e) => onUpdateOptions({ mouseSensitivity: Number(e.target.value) / 100 })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -149,7 +149,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               max={100}
               value={Math.round(options.soundVolume * 100)}
               onChange={(e) => onUpdateOptions({ soundVolume: Number(e.target.value) / 100, muted: false })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -166,7 +166,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               }}
               className="mc-button h-9 text-xs cursor-pointer"
             >
-              Graphics: {options.graphicsQuality === 'vibrant' ? 'Vibrant' : options.graphicsQuality === 'fancy' ? 'Fancy' : 'Fast'}
+              Graphics: {options.graphicsQuality === 'vibrant' ? 'Fabulous!' : options.graphicsQuality === 'fancy' ? 'Fancy' : 'Fast'}
             </button>
             <button
               onClick={() => {

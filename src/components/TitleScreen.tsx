@@ -50,13 +50,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-20 flex flex-col items-center justify-between py-6 sm:py-10 px-4 sm:px-6 overflow-y-auto bg-gradient-to-b from-black/45 via-black/15 to-black/65 pointer-events-auto">
-      {/* Bespoke Inline SVG Minecraft Bedrock Edition Lockup */}
-      <div className="relative flex flex-col items-center mt-4 select-none">
+    <div className="fixed inset-0 z-20 flex flex-col items-center justify-between py-6 sm:py-9 px-4 sm:px-6 overflow-y-auto bg-gradient-to-b from-black/45 via-black/15 to-black/65 pointer-events-auto">
+      {/* Bespoke Inline SVG Minecraft Java Edition Lockup */}
+      <div className="relative flex flex-col items-center mt-4 sm:mt-6 select-none">
         <svg
           viewBox="0 0 680 144"
           className="w-[min(640px,92vw)] h-auto drop-shadow-[0_8px_0_rgba(0,0,0,0.85)]"
-          aria-label="Minecraft Bedrock Edition"
+          aria-label="Minecraft Java Edition"
         >
           <defs>
             <linearGradient id="mcStoneFace" x1="0" y1="0" x2="0" y2="1">
@@ -134,64 +134,75 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <path d="M562 38 l-5 8 l4 8" />
           </g>
 
-          {/* BEDROCK EDITION Stone Banner */}
-          <g transform="translate(182, 94)">
-            <rect x="0" y="0" width="316" height="30" fill="#181818" />
-            <rect x="2" y="2" width="312" height="24" fill="#32353b" />
-            <rect x="2" y="2" width="312" height="2" fill="#6b7280" />
-            <rect x="2" y="25" width="312" height="3" fill="#3c8527" />
+          {/* JAVA EDITION Stone Plaque */}
+          <g transform="translate(202, 94)">
+            <rect x="0" y="0" width="276" height="28" fill="#0f0f0f" />
+            <rect x="2" y="2" width="272" height="24" fill="#2c2c2c" />
+            <rect x="2" y="2" width="272" height="2" fill="#5e5e5e" />
+            <rect x="2" y="24" width="272" height="2" fill="#181818" />
             <text
-              x="158"
-              y="19"
+              x="138"
+              y="18.5"
               textAnchor="middle"
-              fill="#f8fafc"
+              fill="#e2e8f0"
               fontFamily="Silkscreen, monospace"
               fontWeight="700"
               fontSize="14.5"
               letterSpacing="4.5"
             >
-              BEDROCK EDITION
+              JAVA EDITION
             </text>
           </g>
         </svg>
 
-        <div className="mc-splash text-[11px] sm:text-sm font-mc text-[#ffff55] mc-outline-shadow -mt-3 sm:-mt-4 self-end mr-2 sm:mr-8 pointer-events-none">
-          100% Bedrock Edition!
+        <div className="mc-splash text-[11px] sm:text-sm font-mc text-[#ffff55] mc-outline-shadow -mt-3 sm:-mt-4 self-end mr-2 sm:mr-10 pointer-events-none">
+          100% Java Edition!
         </div>
       </div>
 
-      {/* Central Menu Panel */}
+      {/* Central Java Edition Stone Menu */}
       {subView === 'main' && (
-        <div className="w-full max-w-[420px] flex flex-col gap-3">
+        <div className="w-full max-w-[400px] flex flex-col gap-2.5">
           {savedWorld ? (
             <button
               onClick={onContinueSaved}
-              className="mc-button mc-button-green h-12 px-5 text-sm font-mc tracking-wide cursor-pointer"
+              className="mc-button h-11 px-4 text-xs sm:text-sm font-mc tracking-wide cursor-pointer"
             >
-              Play · Continue World (Day {savedWorld.dayCount} · {savedWorld.gameMode})
+              Singleplayer · Continue (Day {savedWorld.dayCount} · {savedWorld.gameMode})
             </button>
           ) : (
             <button
               onClick={launchNew}
-              className="mc-button mc-button-green h-12 px-5 text-sm font-mc tracking-wide cursor-pointer"
+              className="mc-button h-11 px-4 text-sm font-mc tracking-wide cursor-pointer"
             >
-              Play
+              Singleplayer
             </button>
           )}
 
           <button
             onClick={() => setSubView('create')}
-            className="mc-button h-11 px-5 text-sm font-mc tracking-wide cursor-pointer"
+            className="mc-button h-11 px-4 text-sm font-mc tracking-wide cursor-pointer"
           >
             Create New World
           </button>
 
-          <button
-            onClick={() => setSubView('options')}
-            className="mc-button h-11 px-5 text-sm font-mc tracking-wide cursor-pointer"
-          >
-            Options...
-          </button>
+          <div className="grid grid-cols-2 gap-2.5 mt-1">
+            <button
+              onClick={() => setSubView('options')}
+              className="mc-button h-10 px-3 text-xs sm:text-sm font-mc tracking-wide cursor-pointer"
+            >
+              Options...
+            </button>
+            <button
+              onClick={() => {
+                setMode('creative');
+                setSubView('create');
+              }}
+              className="mc-button h-10 px-3 text-xs sm:text-sm font-mc tracking-wide cursor-pointer"
+            >
+              Creative Mode
+            </button>
+          </div>
         </div>
       )}
 
@@ -203,19 +214,19 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onClick={() => setSubView('main')}
               className="mc-button px-3 py-1 text-xs cursor-pointer"
             >
-              Back
+              Cancel
             </button>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold">World Seed</label>
+            <label className="text-xs font-bold">Seed for the World Generator</label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={seedInput}
                 onChange={(e) => setSeedInput(e.target.value)}
-                placeholder="Enter numeric or text seed"
-                className="flex-1 bg-[#1e1e1e] text-white px-3 py-2 text-xs font-mc-mono border-2 border-[#3c3c3c] focus:outline-none focus:border-white"
+                placeholder="Leave blank or enter seed"
+                className="flex-1 bg-[#000000] text-white px-3 py-2 text-xs font-mc-mono border-2 border-[#a0a0a0] focus:outline-none focus:border-white"
               />
               <button
                 onClick={() => setSeedInput(String(Math.floor(100000 + Math.random() * 899999)))}
@@ -244,7 +255,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   {m === 'survival'
                     ? 'Survival'
                     : m === 'hardcore'
-                      ? 'Hardcore (1 Life)'
+                      ? 'Hardcore'
                       : 'Creative'}
                 </button>
               ))}
@@ -253,21 +264,21 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
           {mode !== 'creative' && (
             <label className="flex items-center justify-between bg-[#b2b2b2] px-3 py-2 border border-[#707070] cursor-pointer">
-              <span className="text-xs font-bold">Starter Bonus Kit</span>
+              <span className="text-xs font-bold">Bonus Chest Starter Kit</span>
               <input
                 type="checkbox"
                 checked={bonusChest}
                 onChange={(e) => setBonusChest(e.target.checked)}
-                className="w-4 h-4 accent-[#3b82f6]"
+                className="w-4 h-4 accent-[#526096]"
               />
             </label>
           )}
 
           <button
             onClick={launchNew}
-            className="mc-button mc-button-green h-11 text-sm font-bold cursor-pointer mt-1"
+            className="mc-button h-11 text-sm font-bold cursor-pointer mt-1"
           >
-            Create & Play
+            Create New World
           </button>
         </div>
       )}
@@ -275,7 +286,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {subView === 'options' && (
         <div className="mc-panel w-full max-w-[460px] p-5 text-[#1f1f1f] flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-[#7a7a7a] pb-2">
-            <h2 className="text-base font-bold font-mc">Video & Audio Options</h2>
+            <h2 className="text-base font-bold font-mc">Options</h2>
             <button
               onClick={() => setSubView('main')}
               className="mc-button px-3 py-1 text-xs cursor-pointer"
@@ -295,7 +306,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               max={105}
               value={options.fov}
               onChange={(e) => onUpdateOptions({ fov: Number(e.target.value) })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -310,7 +321,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               max={8}
               value={options.renderDistance}
               onChange={(e) => onUpdateOptions({ renderDistance: Number(e.target.value) })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -325,7 +336,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               max={200}
               value={Math.round(options.mouseSensitivity * 100)}
               onChange={(e) => onUpdateOptions({ mouseSensitivity: Number(e.target.value) / 100 })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -340,7 +351,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               max={100}
               value={Math.round(options.soundVolume * 100)}
               onChange={(e) => onUpdateOptions({ soundVolume: Number(e.target.value) / 100, muted: false })}
-              className="accent-[#4c6b22]"
+              className="accent-[#526096]"
             />
           </label>
 
@@ -357,7 +368,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               }}
               className="mc-button h-9 text-xs cursor-pointer"
             >
-              Graphics: {options.graphicsQuality === 'vibrant' ? 'Vibrant' : options.graphicsQuality === 'fancy' ? 'Fancy' : 'Fast'}
+              Graphics: {options.graphicsQuality === 'vibrant' ? 'Fabulous!' : options.graphicsQuality === 'fancy' ? 'Fancy' : 'Fast'}
             </button>
             <button
               onClick={() => {
@@ -409,10 +420,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
       )}
 
-      {/* Single flat control-hint line */}
-      <p className="text-[10px] sm:text-xs text-white/85 mc-text-shadow text-center tracking-wide">
-        Desktop: WASD Move · Space Jump/Fly · Left Hit/Mine · Right Place/Use · Shift Sneak/Shield · E Inv · T Chat · Mobile: Touch D-Pad
-      </p>
+      {/* Authentic Java Edition Corner Version Footer */}
+      <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-1 text-[10px] sm:text-xs text-white/90 mc-text-shadow">
+        <span>Minecraft 1.21.4 (Java Edition)</span>
+        <span className="text-center text-white/75">
+          WASD Move · Space Jump · F3 Debug · F5 Camera · E Inventory · T Chat · Mobile Touch Ready
+        </span>
+      </div>
     </div>
   );
 };

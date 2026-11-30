@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BlockId, ItemId, ItemStack, MobType } from '../types/game';
 import { BLOCKS, BLOCK_ITEM } from '../data/itemsAndBlocks';
+import { ATLAS_COLS, ATLAS_ROWS, createExtrudedItemGeometry, getBlockFaceTile } from './textures';
 import { VoxelWorld } from './world';
 import { soundEngine } from './audio';
 
@@ -68,11 +69,42 @@ export interface EnderPearlEntity {
 }
 
 const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
-const DROP_BOX_GEO = new THREE.BoxGeometry(0.28, 0.28, 0.28);
 const ARROW_SHAFT_GEO = new THREE.BoxGeometry(0.05, 0.05, 0.55);
 const ARROW_TIP_GEO = new THREE.BoxGeometry(0.08, 0.08, 0.1);
 const PEARL_GEO = new THREE.SphereGeometry(0.16, 8, 8);
 const mobTexCache = new Map<string, THREE.CanvasTexture>();
+const dropBlockGeoCache = new Map<BlockId, THREE.BufferGeometry>();
+const sharedExtrudedDropMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+let sharedAtlasDropMat: THREE.MeshLambertMaterial | null = null;
+
+function getDropBlockGeometry(bId: BlockId): THREE.BufferGeometry {
+  const cached = dropBlockGeoCache.get(bId);
+  if (cached) return cached;
+
+  const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+  const faces: ('px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz')[] = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+  const uvAttr = geo.attributes.uv as THREE.BufferAttribute;
+  const uStep = 1 / ATLAS_COLS;
+  const vStep = 1 / ATLAS_ROWS;
+
+  for (let f = 0; f < 6; f++) {
+    const tile = getBlockFaceTile(bId, faces[f]);
+    const colIdx = tile % ATLAS_COLS;
+    const rowIdx = Math.floor(tile / ATLAS_COLS);
+    const u0 = colIdx * uStep + 0.002;
+    const u1 = (colIdx + 1) * uStep - 0.002;
+    const v1 = 1 - rowIdx * vStep - 0.002;
+    const v0 = 1 - (rowIdx + 1) * vStep + 0.002;
+    const base = f * 4;
+    uvAttr.setXY(base, u0, v1);
+    uvAttr.setXY(base + 1, u1, v1);
+    uvAttr.setXY(base + 2, u0, v0);
+    uvAttr.setXY(base + 3, u1, v0);
+  }
+  uvAttr.needsUpdate = true;
+  dropBlockGeoCache.set(bId, geo);
+  return geo;
+}
 
 function getMobPixelTexture(colorHex: number, variance = 14, camoSpeckles = false): THREE.CanvasTexture {
   const key = `${colorHex}_${variance}_${camoSpeckles ? 1 : 0}`;
@@ -128,63 +160,280 @@ function makePart(
   return { mesh, mat };
 }
 
-export function createPlayerCharacterModel(): {
+export interface PlayerCharacterModel {
   group: THREE.Group;
+  bodyPivot: THREE.Group;
+  torsoGroup: THREE.Group;
   head: THREE.Group;
   arms: THREE.Object3D[];
   legs: THREE.Object3D[];
-} {
+  updateEquipment: (
+    heldStack: ItemStack | null,
+    armorSlots: (ItemStack | null)[],
+    atlasCanvas: HTMLCanvasElement
+  ) => void;
+}
+
+export function getPixelPartTexture(colorHex: number, variance = 14): THREE.CanvasTexture {
+  return getMobPixelTexture(colorHex, variance, false);
+}
+
+export function createPlayerCharacterModel(atlasTexture: THREE.CanvasTexture): PlayerCharacterModel {
   const group = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  group.add(bodyPivot);
 
-  // Legs (0..0.75)
-  const legL = new THREE.Group();
-  legL.position.set(-0.125, 0.75, 0);
-  const legLMesh = makePart(0.24, 0.75, 0.24, 0x2c409c).mesh;
-  legLMesh.position.y = -0.375;
-  legL.add(legLMesh);
+  // Legs (0..0.75) with cuff + boots
+  const makeLeg = (isLeft: boolean) => {
+    const leg = new THREE.Group();
+    leg.position.set(isLeft ? -0.125 : 0.125, 0.75, 0);
+    const pants = makePart(0.24, 0.56, 0.24, isLeft ? 0x2b3e96 : 0x27388a).mesh;
+    pants.position.y = -0.28;
+    const cuff = makePart(0.246, 0.06, 0.246, 0x223075).mesh;
+    cuff.position.y = -0.57;
+    const shoe = makePart(0.245, 0.14, 0.255, 0x52525b).mesh;
+    shoe.position.set(0, -0.68, 0.005);
+    const sole = makePart(0.25, 0.03, 0.26, 0x27272a).mesh;
+    sole.position.set(0, -0.735, 0.005);
 
-  const legR = new THREE.Group();
-  legR.position.set(0.125, 0.75, 0);
-  const legRMesh = makePart(0.24, 0.75, 0.24, 0x27398c).mesh;
-  legRMesh.position.y = -0.375;
-  legR.add(legRMesh);
+    const armorLegMat = new THREE.MeshLambertMaterial({ color: 0xd4d4d8 });
+    const armorLeg = new THREE.Mesh(UNIT_BOX_GEO, armorLegMat);
+    armorLeg.scale.set(0.265, 0.52, 0.265);
+    armorLeg.position.y = -0.27;
+    armorLeg.visible = false;
 
-  // Torso (0.75..1.50)
-  const torso = makePart(0.5, 0.75, 0.25, 0x1aa3a8, 0.8).mesh;
-  torso.position.set(0, 1.125, 0);
+    const armorBootMat = new THREE.MeshLambertMaterial({ color: 0xd4d4d8 });
+    const armorBoot = new THREE.Mesh(UNIT_BOX_GEO, armorBootMat);
+    armorBoot.scale.set(0.27, 0.2, 0.28);
+    armorBoot.position.set(0, -0.65, 0.006);
+    armorBoot.visible = false;
 
-  // Arms
-  const armL = new THREE.Group();
-  armL.position.set(-0.37, 1.45, 0);
-  const armLSleeve = makePart(0.22, 0.25, 0.22, 0x1aa3a8).mesh;
-  armLSleeve.position.y = -0.125;
-  const armLSkin = makePart(0.22, 0.5, 0.22, 0xd9a788).mesh;
-  armLSkin.position.y = -0.5;
-  armL.add(armLSleeve, armLSkin);
+    leg.add(pants, cuff, shoe, sole, armorLeg, armorBoot);
+    return { leg, armorLeg, armorLegMat, armorBoot, armorBootMat };
+  };
 
-  const armR = new THREE.Group();
-  armR.position.set(0.37, 1.45, 0);
-  const armRSleeve = makePart(0.22, 0.25, 0.22, 0x1aa3a8).mesh;
-  armRSleeve.position.y = -0.125;
-  const armRSkin = makePart(0.22, 0.5, 0.22, 0xd9a788).mesh;
-  armRSkin.position.y = -0.5;
-  armR.add(armRSleeve, armRSkin);
+  const legLData = makeLeg(true);
+  const legRData = makeLeg(false);
 
-  // Head
+  // Torso (0.75..1.50) with V-neck collar, belt, buckle & chestplate
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.set(0, 1.125, 0);
+  const shirt = makePart(0.5, 0.75, 0.25, 0x169c9d, 0.8).mesh;
+  const collar = makePart(0.2, 0.09, 0.02, 0xd49d7d).mesh;
+  collar.position.set(0, 0.33, 0.125);
+  const belt = makePart(0.51, 0.08, 0.26, 0x3b2618).mesh;
+  belt.position.set(0, -0.31, 0);
+  const buckle = makePart(0.1, 0.07, 0.025, 0xd4d4d8).mesh;
+  buckle.position.set(0, -0.31, 0.13);
+
+  const armorChestMat = new THREE.MeshLambertMaterial({ color: 0xd4d4d8 });
+  const armorChest = new THREE.Mesh(UNIT_BOX_GEO, armorChestMat);
+  armorChest.scale.set(0.54, 0.72, 0.29);
+  armorChest.visible = false;
+
+  torsoGroup.add(shirt, collar, belt, buckle, armorChest);
+
+  // Arms with sleeves, forearms, wrist accents, and 3rd-person right-hand item anchor
+  const makeArm = (isLeft: boolean) => {
+    const arm = new THREE.Group();
+    arm.position.set(isLeft ? -0.375 : 0.375, 1.46, 0);
+    const sleeve = makePart(0.23, 0.26, 0.23, 0x169c9d).mesh;
+    sleeve.position.y = -0.13;
+    const sleeveRim = makePart(0.236, 0.04, 0.236, 0x117e80).mesh;
+    sleeveRim.position.y = -0.25;
+    const forearm = makePart(0.22, 0.48, 0.22, 0xd9a788).mesh;
+    forearm.position.y = -0.5;
+    const handShade = makePart(0.224, 0.09, 0.224, 0xc48c6a).mesh;
+    handShade.position.y = -0.7;
+
+    const armorShoulderMat = new THREE.MeshLambertMaterial({ color: 0xd4d4d8 });
+    const armorShoulder = new THREE.Mesh(UNIT_BOX_GEO, armorShoulderMat);
+    armorShoulder.scale.set(0.255, 0.28, 0.255);
+    armorShoulder.position.y = -0.13;
+    armorShoulder.visible = false;
+
+    arm.add(sleeve, sleeveRim, forearm, handShade, armorShoulder);
+    return { arm, armorShoulder, armorShoulderMat };
+  };
+
+  const armLData = makeArm(true);
+  const armRData = makeArm(false);
+
+  // 3rd-person held object anchor inside Steve's right fist
+  const handAnchor = new THREE.Group();
+  handAnchor.position.set(0, -0.72, 0.18);
+  const thirdPersonBlock = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>(
+    new THREE.BufferGeometry(),
+    new THREE.MeshLambertMaterial({ map: atlasTexture })
+  );
+  thirdPersonBlock.scale.setScalar(0.92);
+  thirdPersonBlock.rotation.set(0.35, 0.7, 0);
+  thirdPersonBlock.visible = false;
+
+  const thirdPersonItem = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    sharedExtrudedDropMat
+  );
+  thirdPersonItem.scale.setScalar(0.46);
+  thirdPersonItem.rotation.set(-0.6, Math.PI * 0.5, 0.15);
+  thirdPersonItem.position.set(0, 0.04, 0.16);
+  thirdPersonItem.visible = false;
+
+  handAnchor.add(thirdPersonBlock, thirdPersonItem);
+  armRData.arm.add(handAnchor);
+
+  // Head (Steve detailed face + 3D raised hair cap + bangs + goatee + helmet)
   const head = new THREE.Group();
   head.position.set(0, 1.5, 0);
   const skull = makePart(0.48, 0.48, 0.48, 0xd9a788).mesh;
   skull.position.y = 0.24;
-  const hair = makePart(0.5, 0.14, 0.5, 0x422a18).mesh;
-  hair.position.y = 0.44;
-  const eyeL = makePart(0.08, 0.06, 0.03, 0x3b2fb8).mesh;
-  eyeL.position.set(-0.11, 0.25, 0.24);
-  const eyeR = makePart(0.08, 0.06, 0.03, 0x3b2fb8).mesh;
-  eyeR.position.set(0.11, 0.25, 0.24);
-  head.add(skull, hair, eyeL, eyeR);
 
-  group.add(legL, legR, torso, armL, armR, head);
-  return { group, head, arms: [armL, armR], legs: [legL, legR] };
+  // Raised 3D hair layer (top, back, sideburns, bangs)
+  const hairTop = makePart(0.51, 0.14, 0.51, 0x3b2414).mesh;
+  hairTop.position.set(0, 0.45, 0);
+  const hairBack = makePart(0.51, 0.34, 0.1, 0x331e10).mesh;
+  hairBack.position.set(0, 0.3, -0.21);
+  const hairSideL = makePart(0.06, 0.18, 0.24, 0x331e10).mesh;
+  hairSideL.position.set(-0.23, 0.34, -0.06);
+  const hairSideR = makePart(0.06, 0.18, 0.24, 0x331e10).mesh;
+  hairSideR.position.set(0.23, 0.34, -0.06);
+  const bangL = makePart(0.11, 0.07, 0.04, 0x3b2414).mesh;
+  bangL.position.set(-0.18, 0.38, 0.235);
+  const bangR = makePart(0.11, 0.07, 0.04, 0x3b2414).mesh;
+  bangR.position.set(0.18, 0.38, 0.235);
+
+  // Eyes (white sclera + blue iris), nose, Steve beard/smile
+  const scleraL = makePart(0.06, 0.06, 0.025, 0xffffff).mesh;
+  scleraL.position.set(-0.14, 0.25, 0.238);
+  const irisL = makePart(0.06, 0.06, 0.028, 0x3b2fb8).mesh;
+  irisL.position.set(-0.08, 0.25, 0.239);
+
+  const scleraR = makePart(0.06, 0.06, 0.025, 0xffffff).mesh;
+  scleraR.position.set(0.14, 0.25, 0.238);
+  const irisR = makePart(0.06, 0.06, 0.028, 0x3b2fb8).mesh;
+  irisR.position.set(0.08, 0.25, 0.239);
+
+  const nose = makePart(0.1, 0.06, 0.035, 0xb87e5c).mesh;
+  nose.position.set(0, 0.19, 0.24);
+  const goatee = makePart(0.22, 0.1, 0.03, 0x422a18).mesh;
+  goatee.position.set(0, 0.09, 0.238);
+  const mouth = makePart(0.12, 0.045, 0.034, 0x8f553b).mesh;
+  mouth.position.set(0, 0.11, 0.24);
+
+  const armorHelmetMat = new THREE.MeshLambertMaterial({ color: 0xd4d4d8 });
+  const armorHelmet = new THREE.Mesh(UNIT_BOX_GEO, armorHelmetMat);
+  armorHelmet.scale.set(0.54, 0.36, 0.54);
+  armorHelmet.position.set(0, 0.36, 0);
+  armorHelmet.visible = false;
+
+  head.add(
+    skull,
+    hairTop,
+    hairBack,
+    hairSideL,
+    hairSideR,
+    bangL,
+    bangR,
+    scleraL,
+    irisL,
+    scleraR,
+    irisR,
+    nose,
+    goatee,
+    mouth,
+    armorHelmet
+  );
+
+  bodyPivot.add(legLData.leg, legRData.leg, torsoGroup, armLData.arm, armRData.arm, head);
+
+  let lastSig = '';
+  const updateEquipment = (
+    heldStack: ItemStack | null,
+    armorSlots: (ItemStack | null)[],
+    atlasCanvas: HTMLCanvasElement
+  ) => {
+    const sig = `${heldStack?.id ?? ''}|${armorSlots.map((a) => a?.id ?? '').join(',')}`;
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    // 1. Update 3rd-person held object in right hand
+    if (!heldStack) {
+      thirdPersonBlock.visible = false;
+      thirdPersonItem.visible = false;
+    } else if (heldStack.id.startsWith('block:')) {
+      const bId = Number(heldStack.id.slice(6)) as BlockId;
+      const isFlat =
+        bId === BlockId.Torch ||
+        bId === BlockId.RedstoneTorch ||
+        bId === BlockId.TallGrass ||
+        bId === BlockId.Dandelion ||
+        bId === BlockId.Poppy ||
+        bId === BlockId.Ladder ||
+        bId === BlockId.OakSapling ||
+        bId === BlockId.OakDoorClosed;
+      if (isFlat) {
+        thirdPersonItem.geometry = createExtrudedItemGeometry(heldStack.id, atlasCanvas);
+        thirdPersonItem.visible = true;
+        thirdPersonBlock.visible = false;
+      } else {
+        thirdPersonBlock.geometry = getDropBlockGeometry(bId);
+        thirdPersonBlock.scale.setScalar(0.92);
+        thirdPersonBlock.visible = true;
+        thirdPersonItem.visible = false;
+      }
+    } else {
+      thirdPersonItem.geometry = createExtrudedItemGeometry(heldStack.id, atlasCanvas);
+      thirdPersonItem.visible = true;
+      thirdPersonBlock.visible = false;
+    }
+
+    // 2. Update equipped armor colors/visibility (Helmet, Chestplate, Leggings, Boots)
+    const armorColor = (stack: ItemStack | null) =>
+      stack?.id.startsWith('diamond_') ? 0x4eece8 : 0xd4d4d8;
+
+    const hasHelm = !!armorSlots[0];
+    armorHelmet.visible = hasHelm;
+    if (hasHelm) armorHelmetMat.color.setHex(armorColor(armorSlots[0]));
+
+    const hasChest = !!armorSlots[1];
+    armorChest.visible = hasChest;
+    armLData.armorShoulder.visible = hasChest;
+    armRData.armorShoulder.visible = hasChest;
+    if (hasChest) {
+      const c = armorColor(armorSlots[1]);
+      armorChestMat.color.setHex(c);
+      armLData.armorShoulderMat.color.setHex(c);
+      armRData.armorShoulderMat.color.setHex(c);
+    }
+
+    const hasLegs = !!armorSlots[2];
+    legLData.armorLeg.visible = hasLegs;
+    legRData.armorLeg.visible = hasLegs;
+    if (hasLegs) {
+      const c = armorColor(armorSlots[2]);
+      legLData.armorLegMat.color.setHex(c);
+      legRData.armorLegMat.color.setHex(c);
+    }
+
+    const hasBoots = !!armorSlots[3];
+    legLData.armorBoot.visible = hasBoots;
+    legRData.armorBoot.visible = hasBoots;
+    if (hasBoots) {
+      const c = armorColor(armorSlots[3]);
+      legLData.armorBootMat.color.setHex(c);
+      legRData.armorBootMat.color.setHex(c);
+    }
+  };
+
+  return {
+    group,
+    bodyPivot,
+    torsoGroup,
+    head,
+    arms: [armLData.arm, armRData.arm],
+    legs: [legLData.leg, legRData.leg],
+    updateEquipment,
+  };
 }
 
 export function createMobEntity(id: number, type: MobType, pos: THREE.Vector3): MobEntity {
@@ -561,38 +810,43 @@ export function createEnderPearlMesh(): THREE.Mesh {
   );
 }
 
-export function createDroppedItemMesh(stack: ItemStack): THREE.Group {
+export function createDroppedItemMesh(
+  stack: ItemStack,
+  atlasTexture: THREE.CanvasTexture,
+  atlasCanvas: HTMLCanvasElement
+): THREE.Group {
   const g = new THREE.Group();
-  let color = 0xc9b58b;
-  if (stack.id.startsWith('block:')) {
-    const bId = Number(stack.id.slice(6)) as BlockId;
-    if (bId === BlockId.GrassBlock || bId === BlockId.OakLeaves) color = 0x559e3c;
-    else if (bId === BlockId.CherryLeaves) color = 0xf7b2cc;
-    else if (bId === BlockId.CherryLog || bId === BlockId.CherryPlanks) color = 0xd996a1;
-    else if (bId === BlockId.Deepslate) color = 0x3a3a40;
-    else if (bId === BlockId.CopperOre || bId === BlockId.CopperBlock) color = 0xd1784e;
-    else if (bId === BlockId.AmethystBlock) color = 0x8d59cf;
-    else if (bId === BlockId.Dirt || bId === BlockId.OakLog) color = 0x7d5836;
-    else if (bId === BlockId.Stone || bId === BlockId.Cobblestone) color = 0x7d7d7d;
-    else if (bId === BlockId.Sand) color = 0xdbd29c;
-    else if (bId === BlockId.DiamondOre) color = 0x4eece8;
-    else if (bId === BlockId.GoldOre) color = 0xfcee4b;
-    else if (bId === BlockId.Tnt) color = 0xd13426;
-  } else if (stack.id === 'diamond' || stack.id === 'mace') color = 0x4eece8;
-  else if (stack.id === 'coal' || stack.id === 'charcoal') color = 0x222222;
-  else if (stack.id === 'iron_ingot' || stack.id === 'shield') color = 0xd8d8d8;
-  else if (stack.id === 'copper_ingot' || stack.id === 'raw_copper' || stack.id === 'spyglass') color = 0xd9763b;
-  else if (stack.id === 'gold_ingot') color = 0xfcee4b;
-  else if (stack.id === 'apple' || stack.id === 'raw_beef') color = 0xd43535;
-  else if (stack.id === 'cooked_beef') color = 0x7d4427;
 
-  const box = new THREE.Mesh(
-    DROP_BOX_GEO,
-    new THREE.MeshLambertMaterial({ color })
+  const isFlatBlock =
+    stack.id === BLOCK_ITEM(BlockId.Torch) ||
+    stack.id === BLOCK_ITEM(BlockId.RedstoneTorch) ||
+    stack.id === BLOCK_ITEM(BlockId.TallGrass) ||
+    stack.id === BLOCK_ITEM(BlockId.Dandelion) ||
+    stack.id === BLOCK_ITEM(BlockId.Poppy) ||
+    stack.id === BLOCK_ITEM(BlockId.Ladder) ||
+    stack.id === BLOCK_ITEM(BlockId.OakSapling) ||
+    stack.id === BLOCK_ITEM(BlockId.OakDoorClosed);
+
+  if (stack.id.startsWith('block:') && !isFlatBlock) {
+    const bId = Number(stack.id.slice(6)) as BlockId;
+    if (!sharedAtlasDropMat) {
+      sharedAtlasDropMat = new THREE.MeshLambertMaterial({ map: atlasTexture });
+    }
+    const blockMesh = new THREE.Mesh(getDropBlockGeometry(bId), sharedAtlasDropMat);
+    blockMesh.castShadow = true;
+    blockMesh.position.y = 0.22;
+    g.add(blockMesh);
+    return g;
+  }
+
+  const itemMesh = new THREE.Mesh(
+    createExtrudedItemGeometry(stack.id, atlasCanvas),
+    sharedExtrudedDropMat
   );
-  box.castShadow = true;
-  box.position.y = 0.22;
-  g.add(box);
+  itemMesh.castShadow = true;
+  itemMesh.scale.setScalar(0.36);
+  itemMesh.position.y = 0.24;
+  g.add(itemMesh);
   return g;
 }
 

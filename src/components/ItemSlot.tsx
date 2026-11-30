@@ -10,10 +10,28 @@ interface ItemSlotProps {
   size?: number;
   variant?: 'inventory' | 'hotbar';
   placeholder?: string;
+  armorSilhouette?: 'helmet' | 'chestplate' | 'leggings' | 'boots';
   onMouseDown?: (e: React.MouseEvent) => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
 }
+
+const ArmorSilhouetteIcon: React.FC<{ kind: 'helmet' | 'chestplate' | 'leggings' | 'boots' }> = ({ kind }) => (
+  <svg viewBox="0 0 16 16" className="w-[64%] h-[64%] opacity-40 pointer-events-none">
+    {kind === 'helmet' && (
+      <path d="M4 4h8v6h-2V8H6v2H4V4zm2 2v1h4V6H6z" fill="#3a3a3a" />
+    )}
+    {kind === 'chestplate' && (
+      <path d="M2 3h4v2h4V3h4v5h-2v6H4V8H2V3z" fill="#3a3a3a" />
+    )}
+    {kind === 'leggings' && (
+      <path d="M4 2h8v5h-1v7H8V8H8v6H5V7H4V2z" fill="#3a3a3a" />
+    )}
+    {kind === 'boots' && (
+      <path d="M3 7h4v5h1v2H2v-3h1V7zm6 0h4v4h1v3H8v-2h1V7z" fill="#3a3a3a" />
+    )}
+  </svg>
+);
 
 export const ItemSlot: React.FC<ItemSlotProps> = ({
   stack,
@@ -22,6 +40,7 @@ export const ItemSlot: React.FC<ItemSlotProps> = ({
   size = 44,
   variant = 'inventory',
   placeholder,
+  armorSilhouette,
   onMouseDown,
   onMouseEnter,
   onMouseLeave,
@@ -41,7 +60,9 @@ export const ItemSlot: React.FC<ItemSlotProps> = ({
     : undefined;
 
   const slotClass = selected
-    ? 'bg-[#6b6b6b]/85 border-[3px] border-[#f8fafc] shadow-[inset_0_0_0_2px_#525252,0_0_0_2px_#000000] scale-[1.06] z-10'
+    ? variant === 'hotbar'
+      ? 'mc-hotbar-selected scale-[1.08] z-10'
+      : 'bg-[#a0a0a0] border-2 border-[#ffffff] shadow-[inset_0_0_0_1px_#4a4a4a] z-10'
     : variant === 'hotbar'
       ? stack?.enchantment
         ? 'mc-hotbar-slot ring-1 ring-inset ring-[#c084fc]'
@@ -60,10 +81,12 @@ export const ItemSlot: React.FC<ItemSlotProps> = ({
       title={titleText}
     >
       {stack?.enchantment && (
-        <div className="absolute inset-0 bg-[#a855f7]/18 pointer-events-none" />
+        <div className="absolute inset-0 bg-[#a855f7]/20 pointer-events-none" />
       )}
 
-      {!stack && placeholder && (
+      {!stack && armorSilhouette && <ArmorSilhouetteIcon kind={armorSilhouette} />}
+
+      {!stack && !armorSilhouette && placeholder && (
         <span className="text-[10px] text-[#555555] font-mc pointer-events-none">
           {placeholder}
         </span>

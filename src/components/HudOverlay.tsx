@@ -36,25 +36,40 @@ const HeartIcon: React.FC<{ state: 'full' | 'half' | 'empty'; hardcore?: boolean
   hardcore,
 }) => (
   <svg viewBox="0 0 9 9" className="w-[15px] h-[15px] sm:w-[18px] sm:h-[18px]">
-    <path d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z" fill="#111111" />
+    {/* Java 9x9 Heart Outline + Empty Container */}
+    <path d="M2 0h2v1h1V0h2v1h1v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1V1h1V0z" fill="#000000" />
+    <path d="M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z" fill="#2b0b0b" />
     {state !== 'empty' && (
-      <path
-        d={
-          state === 'full'
-            ? 'M2 2h2v1h1V2h2v3H6v1H5v1H4V6H3V5H2V2z'
-            : 'M2 2h2v1h1v4H4V6H3V5H2V2z'
-        }
-        fill="#dc2626"
-      />
+      <>
+        <path
+          d={
+            state === 'full'
+              ? 'M2 1h2v1h1V1h2v1h1v3H7v1H6v1H5v1H4V7H3V6H2V5H1V2h1V1z'
+              : 'M2 1h2v1h1v5H4V7H3V6H2V5H1V2h1V1z'
+          }
+          fill="#ff1313"
+        />
+        {/* Lower shading bevel */}
+        <path
+          d={
+            state === 'full'
+              ? 'M1 4h1v1h1v1h1v1h1V6h1V5h1V4h1v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4z'
+              : 'M1 4h1v1h1v1h1v1h1V6H4V5H2V4H1z'
+          }
+          fill="#bb0a0a"
+        />
+        {/* Pixel specular glint */}
+        <rect x="2" y="2" width="1" height="1" fill="#ffc8c8" />
+        <rect x="2" y="3" width="1" height="1" fill="#ff7373" />
+      </>
     )}
-    {state !== 'empty' && <rect x="2" y="2" width="1" height="1" fill="#fca5a5" />}
     {hardcore && state !== 'empty' && (
       <>
-        <rect x="2" y="3" width="1" height="1" fill="#111111" />
+        <rect x="2" y="3" width="1" height="1" fill="#180404" />
         <rect x="3" y="4" width="1" height="1" fill="#450a0a" />
         {state === 'full' && (
           <>
-            <rect x="6" y="3" width="1" height="1" fill="#111111" />
+            <rect x="6" y="3" width="1" height="1" fill="#180404" />
             <rect x="5" y="4" width="1" height="1" fill="#450a0a" />
           </>
         )}
@@ -65,25 +80,57 @@ const HeartIcon: React.FC<{ state: 'full' | 'half' | 'empty'; hardcore?: boolean
 
 const HungerIcon: React.FC<{ state: 'full' | 'half' | 'empty' }> = ({ state }) => (
   <svg viewBox="0 0 9 9" className="w-[15px] h-[15px] sm:w-[18px] sm:h-[18px]">
-    <path d="M4 1h3v1h1v3H7v1H5v1H4v1H2V7H1V5h1V4h1V2h1V1z" fill="#1b140d" />
+    {/* Java 9x9 Drumstick */}
+    <path d="M4 0h3v1h1v1h1v3H8v1H6v1H5v1H4v1H2V8H1V7H0V5h1V4h1V3h1V1h1V0z" fill="#1f140c" />
+    <path d="M4 1h3v1h1v3H7v1H5v1H4v1H2V7H1V5h1V4h1V2h1V1z" fill="#3a2718" />
     {state !== 'empty' && (
-      <path
-        d={state === 'full' ? 'M4 2h3v3H6v1H4v1H3V5h1V2z' : 'M5 2h2v3H6v1H5V2z'}
-        fill="#b45309"
-      />
+      <>
+        <path
+          d={state === 'full' ? 'M4 1h3v1h1v3H7v1H5v1H4V5H3V4h1V1z' : 'M5 1h2v1h1v3H7v1H5V1z'}
+          fill="#c46d29"
+        />
+        <path
+          d={state === 'full' ? 'M4 5h2v1H5v1H4V5z' : 'M5 5h1v1H5V5z'}
+          fill="#8c4714"
+        />
+        {state === 'full' && <rect x="5" y="2" width="1" height="1" fill="#f3b075" />}
+      </>
     )}
-    <rect x="2" y="6" width="1" height="1" fill="#e5e5e5" />
+    {/* Bone tip */}
+    <rect x="1" y="6" width="2" height="1" fill="#e5e5e5" />
+    <rect x="2" y="7" width="1" height="1" fill="#b8b8b8" />
   </svg>
 );
 
 const ArmorIcon: React.FC<{ state: 'full' | 'half' | 'empty' }> = ({ state }) => (
   <svg viewBox="0 0 9 9" className="w-[14px] h-[14px] sm:w-[16px] sm:h-[16px]">
-    <path d="M1 1h2v1h3V1h2v3H7v4H2V4H1V1z" fill="#18181b" />
+    {/* Java 9x9 Chestplate */}
+    <path d="M0 0h3v1h3V0h3v4H8v5H1V4H0V0z" fill="#0d0d0d" />
+    <path d="M1 1h2v1h3V1h2v2H7v5H2V3H1V1z" fill="#3c3c3c" />
     {state !== 'empty' && (
-      <path
-        d={state === 'full' ? 'M2 2h1v1h3V2h1v5H2V2z' : 'M2 2h1v1h2v4H2V2z'}
-        fill="#d4d4d8"
-      />
+      <>
+        <path
+          d={state === 'full' ? 'M1 1h2v1h3V1h2v2H7v5H2V3H1V1z' : 'M1 1h2v1h2v6H2V3H1V1z'}
+          fill="#c8cdd4"
+        />
+        <rect x="2" y="2" width="1" height="2" fill="#ffffff" />
+        {state === 'full' && <rect x="6" y="4" width="1" height="3" fill="#88909c" />}
+      </>
+    )}
+  </svg>
+);
+
+const AirBubbleIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
+  <svg viewBox="0 0 9 9" className="w-[13px] h-[13px] sm:w-[15px] sm:h-[15px]">
+    {filled ? (
+      <>
+        <path d="M2 1h5v1h1v5H7v1H2V7H1V2h1V1z" fill="#1d4ed8" />
+        <path d="M2 2h5v5H2V2z" fill="#60a5fa" />
+        <rect x="2" y="2" width="2" height="1" fill="#eff6ff" />
+        <rect x="2" y="3" width="1" height="1" fill="#dbeafe" />
+      </>
+    ) : (
+      <path d="M2 2h1v1H2V2zm4 0h1v1H6V2zM2 6h1v1H2V6zm4 0h1v1H6V6z" fill="#93c5fd" opacity="0.45" />
     )}
   </svg>
 );
@@ -226,7 +273,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         />
       )}
 
-      {/* Spyglass Optical Scope Overlay (Java 1.17+ square/circular aperture, zero backdrop-filter) */}
+      {/* Spyglass Optical Scope Overlay (Java 1.17+ square aperture) */}
       {hud.isSpyglassZoom && hud.activeContainer === 'none' && !chatOpen && (
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
           <svg
@@ -273,40 +320,43 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         </div>
       )}
 
-      {/* Center Crosshair (Bedrock Edition crisp crosshair) */}
+      {/* Exact Center Java Crosshair + Attack Cooldown Indicator */}
       {hud.activeContainer === 'none' && !chatOpen && (
-        <div className="absolute inset-0 flex items-center justify-center mix-blend-difference pointer-events-none">
-          <svg viewBox="0 0 16 16" className="w-[18px] h-[18px]">
-            <rect x="7" y="1" width="2" height="14" fill="#ffffff" />
-            <rect x="1" y="7" width="14" height="2" fill="#ffffff" />
-          </svg>
-        </div>
-      )}
-
-      {/* Top-Left Lock Pointer Hint & Bedrock Coordinates Bar */}
-      {hud.activeContainer === 'none' && !chatOpen && (
-        <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
-          {!showTouchControls && !pointerLocked && (
-            <button
-              onClick={(e) => {
-                e.currentTarget.blur();
-                onRequestLock();
-              }}
-              className="mc-button px-3 py-1 text-[11px] cursor-pointer pointer-events-auto"
-            >
-              Lock Mouse (or Drag / Arrows)
-            </button>
-          )}
-          {!showDebug && (
-            <div className="bg-black/55 px-2.5 py-1 text-[11px] font-mc-mono text-white mc-text-shadow pointer-events-none">
-              Position: {Math.floor(hud.debug.x)}, {Math.floor(hud.debug.y)}, {Math.floor(hud.debug.z)}
+        <>
+          <div className="absolute inset-0 flex items-center justify-center mix-blend-difference pointer-events-none">
+            <svg viewBox="0 0 16 16" className="w-[16px] h-[16px]">
+              <rect x="7" y="1" width="2" height="14" fill="#ffffff" />
+              <rect x="1" y="7" width="14" height="2" fill="#ffffff" />
+            </svg>
+          </div>
+          {hud.attackCharge < 0.99 && (
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-[15px] w-[20px] h-[4px] bg-black/75 border border-black pointer-events-none">
+              <div
+                className="h-full bg-white"
+                style={{ width: `${Math.round(Math.max(0, Math.min(1, hud.attackCharge)) * 100)}%` }}
+              />
             </div>
           )}
+        </>
+      )}
+
+      {/* Top-Left Lock Pointer Prompt (desktop unlocked only; Java keeps HUD clean) */}
+      {hud.activeContainer === 'none' && !chatOpen && !showTouchControls && !pointerLocked && (
+        <div className="absolute top-3 left-3">
+          <button
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onRequestLock();
+            }}
+            className="mc-button px-2.5 py-1 text-[10px] sm:text-[11px] cursor-pointer pointer-events-auto"
+          >
+            Click to Lock Mouse
+          </button>
         </div>
       )}
 
-      {/* Top-Right Quick Bar (Touch + Audio) */}
-      <div className="absolute top-2.5 right-2.5 pointer-events-auto flex items-center gap-1.5">
+      {/* Top-Right Compact Utility Controls */}
+      <div className="absolute top-2.5 right-2.5 pointer-events-auto flex items-center gap-1">
         {hud.activeContainer === 'none' && !chatOpen && (
           <>
             <button
@@ -314,17 +364,17 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 e.currentTarget.blur();
                 onPauseGame();
               }}
-              className="mc-button px-2.5 py-1.5 text-[11px] cursor-pointer"
+              className="mc-button px-2 py-1 text-[10px] cursor-pointer"
               title="Game Menu (Esc)"
             >
-              Menu
+              Esc
             </button>
             <button
               onClick={(e) => {
                 e.currentTarget.blur();
                 onOpenChat();
               }}
-              className="mc-button px-2.5 py-1.5 text-[11px] cursor-pointer"
+              className="mc-button px-2 py-1 text-[10px] cursor-pointer"
               title="Chat / Commands (T)"
             >
               Chat
@@ -334,8 +384,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 e.currentTarget.blur();
                 onToggleDebug();
               }}
-              className="mc-button px-2 py-1.5 text-[11px] cursor-pointer"
-              title="Debug Info (F3)"
+              className="mc-button px-2 py-1 text-[10px] cursor-pointer"
+              title="Debug Screen (F3)"
             >
               F3
             </button>
@@ -344,10 +394,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                 e.currentTarget.blur();
                 onToggleCamera();
               }}
-              className="mc-button px-2 py-1.5 text-[11px] cursor-pointer"
-              title="Camera Perspective (F5)"
+              className="mc-button px-2 py-1 text-[10px] cursor-pointer"
+              title="Perspective (F5)"
             >
-              Cam
+              F5
             </button>
           </>
         )}
@@ -356,21 +406,21 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             e.currentTarget.blur();
             onToggleMute();
           }}
-          className="mc-button px-2.5 py-1.5 text-[11px] cursor-pointer"
+          className="mc-button px-2 py-1 text-[10px] cursor-pointer"
           title="Toggle Sound"
         >
-          {muted ? 'Mute' : 'Sound'}
+          {muted ? 'Mute' : 'SFX'}
         </button>
       </div>
 
-      {/* Advancement Made Toast */}
+      {/* Java Advancement Toast */}
       {advancementToast && (
         <div className="absolute top-12 right-3 z-20 bg-[#212121] border-2 border-[#555555] px-3 py-2 flex items-center gap-2.5 shadow-lg max-w-[270px]">
           <div className="w-7 h-7 bg-[#4c6b22] border border-[#80ff20] flex items-center justify-center text-sm shrink-0">
             ★
           </div>
           <div className="flex flex-col leading-tight">
-            <span className="text-[10px] font-bold text-[#fde047] uppercase tracking-wider">
+            <span className="text-[10px] font-bold text-[#ffff55] uppercase tracking-wider">
               Advancement Made!
             </span>
             <span className="text-xs text-white font-bold">{advancementToast.title}</span>
@@ -380,47 +430,59 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       )}
 
       {/* Target Block Info */}
-      {hud.targetBlock && hud.activeContainer === 'none' && (
-        <div className="absolute top-12 sm:top-3 left-1/2 -translate-x-1/2 bg-black/60 px-2.5 py-1 text-[11px] text-white/90 mc-text-shadow whitespace-nowrap">
+      {hud.targetBlock && hud.activeContainer === 'none' && !showDebug && (
+        <div className="absolute top-11 sm:top-3 left-1/2 -translate-x-1/2 bg-black/55 px-2.5 py-0.5 text-[11px] text-white/90 mc-text-shadow whitespace-nowrap">
           {hud.targetBlock.name}
           {hud.targetBlock.breakProgress > 0 && (
-            <span className="ml-2 text-[#fde047] font-mc-mono">
+            <span className="ml-2 text-[#ffff55] font-mc-mono">
               {Math.round(hud.targetBlock.breakProgress * 100)}%
             </span>
           )}
         </div>
       )}
 
-      {/* Bedrock Edition Info / Debug Overlay */}
+      {/* Authentic Java Edition F3 Debug Screen */}
       {showDebug && (
-        <div className="absolute top-14 left-2 right-2 flex justify-between text-[11px] sm:text-[12px] leading-[1.35] font-mc-mono text-white pointer-events-none">
-          <div className="flex flex-col items-start gap-0.5">
-            <span className="bg-black/50 px-1.5">Minecraft: Bedrock Edition (1.21+ WebGL)</span>
-            <span className="bg-black/50 px-1.5">
-              {hud.debug.fps} fps · Chunks: {hud.debug.loadedChunks} · Entities: {hud.debug.mobCount}
+        <div className="absolute top-11 left-2 right-2 flex justify-between text-[11px] sm:text-[12px] leading-[1.35] font-mc-mono text-[#e0e0e0] pointer-events-none">
+          <div className="flex flex-col items-start gap-[1px]">
+            <span className="bg-black/50 px-1">Minecraft 1.21.4 (Java Edition / WebGL)</span>
+            <span className="bg-black/50 px-1">
+              {hud.debug.fps} fps T: {hud.debug.dayTime} Weather: {hud.debug.weather}
             </span>
-            <span className="bg-black/50 px-1.5">
-              XYZ: {hud.debug.x.toFixed(2)} / {hud.debug.y.toFixed(2)} / {hud.debug.z.toFixed(2)}
+            <span className="bg-black/50 px-1">
+              C: {hud.debug.loadedChunks} E: {hud.debug.mobCount} Day: {hud.debug.dayCount}
             </span>
-            <span className="bg-black/50 px-1.5">
-              Facing: {hud.debug.facing} · Biome: {hud.debug.biome}
+            <span className="bg-black/50 px-1 mt-1">
+              XYZ: {hud.debug.x.toFixed(3)} / {hud.debug.y.toFixed(5)} / {hud.debug.z.toFixed(3)}
             </span>
-            <span className="bg-black/50 px-1.5">
-              Day {hud.debug.dayCount} · Tick {hud.debug.dayTime} · Weather: {hud.debug.weather}
+            <span className="bg-black/50 px-1">
+              Block: {Math.floor(hud.debug.x)} {Math.floor(hud.debug.y)} {Math.floor(hud.debug.z)} [Chunk {hud.debug.chunkX} {hud.debug.chunkZ}]
+            </span>
+            <span className="bg-black/50 px-1">
+              Facing: {hud.debug.facing} ({hud.debug.yaw.toFixed(1)} / {hud.debug.pitch.toFixed(1)})
+            </span>
+            <span className="bg-black/50 px-1">
+              Biome: minecraft:{hud.debug.biome}
             </span>
           </div>
 
-          <div className="hidden sm:flex flex-col items-end gap-0.5 mt-6">
-            <span className="bg-black/50 px-1.5">Seed: {hud.debug.seed}</span>
-            <span className="bg-black/50 px-1.5">
-              Dimension: {hud.dimension === 'nether' ? 'The Nether' : 'Overworld'}
+          <div className="hidden sm:flex flex-col items-end gap-[1px] mt-3">
+            <span className="bg-black/50 px-1">Java WebGL Voxel Engine</span>
+            <span className="bg-black/50 px-1">Seed: {hud.debug.seed}</span>
+            <span className="bg-black/50 px-1">
+              Dimension: {hud.dimension === 'nether' ? 'minecraft:the_nether' : 'minecraft:overworld'}
             </span>
-            <span className="bg-black/50 px-1.5">GameMode: {hud.gameMode}</span>
+            <span className="bg-black/50 px-1">GameMode: {hud.gameMode}</span>
+            {hud.targetBlock && (
+              <span className="bg-black/50 px-1 text-[#ffff55] mt-1">
+                Targeted Block: {hud.targetBlock.x}, {hud.targetBlock.y}, {hud.targetBlock.z} ({hud.targetBlock.name})
+              </span>
+            )}
           </div>
         </div>
       )}
 
-      {/* Chat / Command Feed & Input */}
+      {/* Java Edition Chat Feed & Input */}
       {(visibleMessages.length > 0 || chatOpen) && (
         <div className="absolute left-3 bottom-36 sm:bottom-32 w-[min(460px,90vw)] flex flex-col gap-1 z-20">
           <div className="flex flex-col gap-0.5 bg-black/55 px-2.5 py-1.5">
@@ -469,7 +531,6 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
       {/* Mobile / Touch Controls Overlay */}
       {showTouchControls && hud.activeContainer === 'none' && !chatOpen && (
         <>
-          {/* Transparent Right-Side Camera Look Touch Pad */}
           <div
             className="absolute top-14 right-0 bottom-44 left-[42%] pointer-events-auto touch-none"
             onPointerDown={(e) => {
@@ -497,7 +558,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             }}
           />
 
-          {/* Bottom-Left Touch D-Pad (Bedrock Stone-Beveled Style) */}
+          {/* Bottom-Left Stone D-Pad */}
           <div className="absolute left-3 bottom-24 sm:bottom-20 grid grid-cols-3 gap-1.5 pointer-events-auto touch-none z-20">
             <div />
             <button
@@ -570,7 +631,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             <div />
           </div>
 
-          {/* Bottom-Right Touch Action Buttons (Bedrock Stone-Beveled Style) */}
+          {/* Bottom-Right Touch Action Buttons */}
           <div className="absolute right-3 bottom-24 sm:bottom-20 flex flex-col items-end gap-1.5 pointer-events-auto touch-none z-20">
             <div className="flex gap-1.5">
               <button
@@ -664,7 +725,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         </>
       )}
 
-      {/* Bottom Center Bedrock Edition Survival Vitals + Hotbar */}
+      {/* Bottom Center Java Edition Survival Vitals + XP Bar + Hotbar */}
       <div className="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 max-w-[98vw]">
         {(hud.isBlocking || hud.isSwimming) && hud.activeContainer === 'none' && (
           <div className="flex items-center gap-1.5 mb-0.5">
@@ -682,7 +743,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
         )}
 
         {heldToast && (
-          <div className="bg-black/65 px-2.5 py-0.5 text-[11px] sm:text-xs text-white mc-text-shadow mb-0.5">
+          <div className="bg-black/60 px-2.5 py-0.5 text-[11px] sm:text-xs text-white mc-text-shadow mb-0.5">
             {heldToast}
           </div>
         )}
@@ -691,10 +752,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
           <div className="flex flex-col items-center gap-1">
             {(hud.gameMode === 'survival' || hud.gameMode === 'hardcore') && (
               <div className="w-full flex flex-col gap-1 px-0.5">
-                {/* Top row: Armor (left) & Air Bubbles (right) */}
+                {/* Armor (left) & Air Bubbles (right) */}
                 {(hud.armor > 0 || hud.isUnderwater) && (
                   <div className="flex justify-between items-center">
-                    <div className="flex gap-0.5">
+                    <div className="flex gap-[1px]">
                       {hud.armor > 0 &&
                         Array.from({ length: 10 }).map((_, i) => {
                           const val = hud.armor - i * 2;
@@ -706,26 +767,18 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                           );
                         })}
                     </div>
-                    <div className="flex gap-0.5">
+                    <div className="flex gap-[1px] flex-row-reverse">
                       {hud.isUnderwater &&
-                        Array.from({ length: 10 }).map((_, i) => {
-                          const filled = hud.air >= (i + 1) * 2;
-                          return (
-                            <span
-                              key={i}
-                              className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border border-[#1d4ed8] ${
-                                filled ? 'bg-[#60a5fa]' : 'bg-transparent opacity-30'
-                              }`}
-                            />
-                          );
-                        })}
+                        Array.from({ length: 10 }).map((_, i) => (
+                          <AirBubbleIcon key={i} filled={hud.air >= (i + 1) * 2} />
+                        ))}
                     </div>
                   </div>
                 )}
 
-                {/* Hearts (left) & Hunger (right) */}
+                {/* Hearts (left) & Hunger Drumsticks (right) */}
                 <div className="flex justify-between items-center">
-                  <div className="flex gap-0.5">
+                  <div className="flex gap-[1px]">
                     {Array.from({ length: 10 }).map((_, i) => {
                       const val = hud.health - i * 2;
                       return (
@@ -737,7 +790,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                       );
                     })}
                   </div>
-                  <div className="flex gap-0.5 flex-row-reverse">
+                  <div className="flex gap-[1px] flex-row-reverse">
                     {Array.from({ length: 10 }).map((_, i) => {
                       const val = hud.hunger - i * 2;
                       return (
@@ -750,7 +803,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                   </div>
                 </div>
 
-                {/* Classic 18-Segment XP Progress Bar */}
+                {/* Classic 18-Segment Java XP Bar */}
                 <div className="relative h-[7px] bg-[#161b12] border border-black shadow-[inset_0_1px_0_#0a0d08]">
                   <div
                     className="h-full bg-[#80ff20] border-b border-[#3a7a0c]"
@@ -773,7 +826,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               </div>
             )}
 
-            {/* 9-Slot Bedrock Hotbar */}
+            {/* 9-Slot Java Hotbar */}
             <div className="pointer-events-auto flex items-center gap-[2px] mc-hotbar p-[3px]">
               {hud.hotbar.map((stack, i) => (
                 <ItemSlot
@@ -797,7 +850,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
             className="pointer-events-auto mc-button h-[40px] sm:h-[50px] px-2.5 text-[11px] font-bold cursor-pointer mb-[1px]"
             title="Open Inventory (E)"
           >
-            •••
+            Inv
           </button>
         </div>
       </div>

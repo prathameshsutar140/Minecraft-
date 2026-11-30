@@ -30,7 +30,160 @@ interface InventoryModalProps {
   ) => boolean;
 }
 
+type CreativeTab = 'all' | 'building' | 'nature' | 'combat' | 'items';
+
 const ARMOR_TYPES: ArmorSlotType[] = ['helmet', 'chestplate', 'leggings', 'boots'];
+
+function getCreativeTab(id: ItemId): CreativeTab {
+  const def = ITEMS[id];
+  if (!def) return 'items';
+  if (
+    def.toolCategory ||
+    def.armorSlot ||
+    id === 'bow' ||
+    id === 'arrow' ||
+    id === 'shield' ||
+    id === 'mace' ||
+    id === 'flint_and_steel'
+  ) {
+    return 'combat';
+  }
+  if (
+    id.includes('leaves') ||
+    id.includes('log') ||
+    id.includes('grass') ||
+    id.includes('sapling') ||
+    id.includes('cactus') ||
+    id.includes('dandelion') ||
+    id.includes('poppy') ||
+    id.includes('dirt') ||
+    id.includes('sand') ||
+    id.includes('gravel') ||
+    id.includes('snow') ||
+    id.includes('ice') ||
+    id.includes('clay')
+  ) {
+    return 'nature';
+  }
+  if (def.blockId !== undefined) return 'building';
+  return 'items';
+}
+
+const StevePaperdoll: React.FC<{
+  armorSlots: (ItemStack | null)[];
+  heldStack: ItemStack | null;
+  atlasCanvas: HTMLCanvasElement | null;
+  mousePos: { x: number; y: number };
+}> = ({ armorSlots, heldStack, atlasCanvas, mousePos }) => {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
+  const lookX =
+    mousePos.x < 0 ? 0 : Math.max(-1.5, Math.min(1.5, ((mousePos.x - vw * 0.5) / vw) * 4));
+  const lookY =
+    mousePos.y < 0 ? 0 : Math.max(-1, Math.min(1, ((mousePos.y - vh * 0.45) / vh) * 3));
+
+  const helmetId = armorSlots[0]?.id;
+  const chestId = armorSlots[1]?.id;
+  const legsId = armorSlots[2]?.id;
+  const bootsId = armorSlots[3]?.id;
+
+  const armorTint = (id?: ItemId) =>
+    id?.startsWith('diamond_') ? '#38bdf8' : id?.startsWith('iron_') ? '#d4d4d8' : null;
+  const armorShade = (id?: ItemId) =>
+    id?.startsWith('diamond_') ? '#0284c7' : id?.startsWith('iron_') ? '#71717a' : null;
+
+  const heldUrl = heldStack && atlasCanvas ? getItemIconUrl(heldStack.id, atlasCanvas) : null;
+
+  return (
+    <div className="relative w-[78px] sm:w-[92px] h-[142px] sm:h-[168px] bg-[#000000] border-2 border-[#373737] shadow-[inset_0_0_0_1px_#141414] flex items-center justify-center overflow-hidden shrink-0">
+      <svg viewBox="0 0 32 56" className="w-[68px] sm:w-[78px] h-[126px] sm:h-[146px]">
+        {/* Subtle ground shadow */}
+        <ellipse cx="16" cy="52" rx="9" ry="2.2" fill="#18181b" />
+
+        {/* Legs */}
+        <rect x="11" y="34" width="5" height="16" fill="#2e2d7d" />
+        <rect x="16" y="34" width="5" height="16" fill="#27266b" />
+        {/* Boots base */}
+        <rect x="11" y="47" width="5" height="3" fill="#44403c" />
+        <rect x="16" y="47" width="5" height="3" fill="#3b3733" />
+
+        {/* Equipped Leggings */}
+        {legsId && (
+          <>
+            <rect x="11" y="34" width="10" height="4" fill={armorTint(legsId)!} />
+            <rect x="11" y="37" width="4.5" height="9" fill={armorTint(legsId)!} />
+            <rect x="16.5" y="37" width="4.5" height="9" fill={armorShade(legsId)!} />
+          </>
+        )}
+
+        {/* Equipped Boots */}
+        {bootsId && (
+          <>
+            <rect x="10.5" y="46" width="5" height="4.5" fill={armorTint(bootsId)!} />
+            <rect x="16.5" y="46" width="5" height="4.5" fill={armorShade(bootsId)!} />
+          </>
+        )}
+
+        {/* Torso (Teal Shirt + Collar) */}
+        <rect x="11" y="18" width="10" height="16" fill="#0d9488" />
+        <rect x="14" y="18" width="4" height="2" fill="#9a684b" />
+        <rect x="11" y="32" width="10" height="2" fill="#0f766e" />
+
+        {/* Left & Right Arms */}
+        <rect x="6" y="18" width="5" height="5" fill="#0d9488" />
+        <rect x="6" y="23" width="5" height="12" fill="#c6916d" />
+        <rect x="21" y="18" width="5" height="5" fill="#0f766e" />
+        <rect x="21" y="23" width="5" height="12" fill="#b7805c" />
+
+        {/* Equipped Chestplate */}
+        {chestId && (
+          <>
+            <rect x="10.5" y="18" width="11" height="15" fill={armorTint(chestId)!} />
+            <rect x="13" y="18" width="6" height="3" fill={armorShade(chestId)!} />
+            <rect x="5.5" y="18" width="5" height="6" fill={armorTint(chestId)!} />
+            <rect x="21.5" y="18" width="5" height="6" fill={armorShade(chestId)!} />
+          </>
+        )}
+
+        {/* Steve Head */}
+        <rect x="10" y="5" width="12" height="12" fill="#c6916d" />
+        {/* Hair */}
+        <rect x="10" y="4.5" width="12" height="3.5" fill="#3a2315" />
+        <rect x="10" y="7" width="2" height="2" fill="#3a2315" />
+        <rect x="20" y="7" width="2" height="2" fill="#3a2315" />
+        {/* Eyes (following cursor) */}
+        <g transform={`translate(${lookX * 0.45}, ${lookY * 0.4})`}>
+          <rect x="12" y="10" width="2.2" height="1.8" fill="#ffffff" />
+          <rect x="13" y="10" width="1.2" height="1.8" fill="#4f46e5" />
+          <rect x="17.8" y="10" width="2.2" height="1.8" fill="#ffffff" />
+          <rect x="17.8" y="10" width="1.2" height="1.8" fill="#4f46e5" />
+        </g>
+        {/* Nose & Goatee */}
+        <rect x="15" y="11.8" width="2" height="1.5" fill="#9c6647" />
+        <rect x="14" y="14" width="4" height="2" fill="#452715" />
+        <rect x="15" y="14" width="2" height="1" fill="#824d36" />
+
+        {/* Equipped Helmet */}
+        {helmetId && (
+          <>
+            <rect x="9.3" y="4" width="13.4" height="5" fill={armorTint(helmetId)!} />
+            <rect x="9.3" y="8" width="2" height="5" fill={armorShade(helmetId)!} />
+            <rect x="20.7" y="8" width="2" height="5" fill={armorShade(helmetId)!} />
+            <rect x="15" y="7" width="2" height="3" fill={armorTint(helmetId)!} />
+          </>
+        )}
+      </svg>
+
+      {heldUrl && (
+        <img
+          src={heldUrl}
+          alt={heldStack?.id}
+          className="absolute right-1.5 bottom-7 w-6 h-6 pixelated pointer-events-none drop-shadow-[1px_1px_0_#000]"
+        />
+      )}
+    </div>
+  );
+};
 
 export const InventoryModal: React.FC<InventoryModalProps> = ({
   hud,
@@ -50,6 +203,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   const [splitHalfMode, setSplitHalfMode] = useState(false);
   const [enchantTarget, setEnchantTarget] = useState<{ zone: 'hotbar' | 'inventory'; index: number } | null>(null);
   const [creativeSearch, setCreativeSearch] = useState('');
+  const [creativeTab, setCreativeTab] = useState<CreativeTab>('all');
   const [mousePos, setMousePos] = useState({ x: -999, y: -999 });
   const [slotSize, setSlotSize] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth < 460 ? 34 : 42
@@ -79,7 +233,6 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     [activeCraftSlice, gridSize]
   );
 
-  // Return crafting items to inventory on close if any remain
   const handleClose = () => {
     for (let i = 0; i < craftGrid.length; i++) {
       const s = craftGrid[i];
@@ -91,7 +244,6 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     onClose();
   };
 
-  // Generic click handler for any ItemStack slot
   const handleSlotClick = (
     e: React.MouseEvent,
     getSlot: () => ItemStack | null,
@@ -146,7 +298,6 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
       return;
     }
 
-    // Swap
     setSlot({ ...cursor });
     setCursor({ ...current });
   };
@@ -180,7 +331,6 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     setCraftGrid(next);
   };
 
-  // Count total owned items for Recipe Book availability
   const ownedCounts = useMemo(() => {
     const counts = new Map<ItemId, number>();
     for (const s of [...hud.hotbar, ...hud.inventory]) {
@@ -232,7 +382,6 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
       }
     }
 
-    // Deduct from inventory/hotbar
     const tempHotbar = hud.hotbar.map((s) => (s ? { ...s } : null));
     const tempInv = hud.inventory.map((s) => (s ? { ...s } : null));
     for (const id of needList) {
@@ -263,9 +412,12 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
 
   const filteredCreative = useMemo(() => {
     const q = creativeSearch.trim().toLowerCase();
-    if (!q) return CREATIVE_CATALOG;
-    return CREATIVE_CATALOG.filter((id) => ITEMS[id]?.name.toLowerCase().includes(q));
-  }, [creativeSearch]);
+    return CREATIVE_CATALOG.filter((id) => {
+      if (creativeTab !== 'all' && getCreativeTab(id) !== creativeTab) return false;
+      if (q && !(ITEMS[id]?.name.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }, [creativeSearch, creativeTab]);
 
   const furnace = hud.furnaceState;
   const chest = hud.chestState;
@@ -304,6 +456,15 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     return [];
   }, [selectedEnchantStack]);
 
+  const burnRatio =
+    furnace && furnace.maxBurnTime > 0
+      ? Math.max(0, Math.min(1, furnace.burnTime / furnace.maxBurnTime))
+      : 0;
+  const cookRatio =
+    furnace && furnace.maxCookTime > 0
+      ? Math.max(0, Math.min(1, furnace.cookTime / furnace.maxCookTime))
+      : 0;
+
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center bg-black/65 p-2 sm:p-4 overflow-y-auto"
@@ -311,12 +472,12 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="flex flex-col md:flex-row items-center md:items-start gap-3 max-w-[98vw] max-h-[94vh] overflow-y-auto">
-        {/* Recipe Book Sidebar */}
+        {/* Java Recipe Book Drawer */}
         {(hud.activeContainer === 'inventory' || hud.activeContainer === 'crafting_table') && showRecipeBook && (
-          <div className="mc-panel w-full max-w-[320px] md:w-[250px] p-3 text-[#1f1f1f] flex flex-col gap-2 max-h-[220px] md:max-h-[440px]">
+          <div className="mc-panel w-full max-w-[330px] md:w-[248px] p-3 text-[#1f1f1f] flex flex-col gap-2 max-h-[210px] md:max-h-[450px]">
             <div className="flex items-center justify-between border-b border-[#808080] pb-1.5">
               <span className="text-xs font-bold">Recipe Book</span>
-              <span className="text-[10px] text-[#555]">Tap to craft</span>
+              <span className="text-[10px] text-[#444]">Click to Craft</span>
             </div>
             <div className="grid grid-cols-6 md:grid-cols-4 gap-1 overflow-y-auto pr-1">
               {CRAFTING_RECIPES.filter((r) => is3x3 || !r.pattern || (r.pattern.length <= 2 && r.pattern[0].length <= 2)).map(
@@ -349,10 +510,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
           </div>
         )}
 
-        {/* Main Container Panel */}
-        <div className="mc-panel p-3 sm:p-4 text-[#1f1f1f] flex flex-col gap-2.5 sm:gap-3">
+        {/* Main Java Container Panel */}
+        <div className="mc-panel p-3 sm:p-4 text-[#404040] flex flex-col gap-2.5 sm:gap-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-sm font-bold">
+            <h2 className="text-xs sm:text-sm font-bold text-[#383838]">
               {hud.activeContainer === 'crafting_table'
                 ? 'Crafting'
                 : hud.activeContainer === 'furnace'
@@ -360,16 +521,16 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   : hud.activeContainer === 'chest'
                     ? 'Chest'
                     : hud.activeContainer === 'enchanting'
-                      ? 'Enchanting Table'
+                      ? 'Enchant'
                       : hud.activeContainer === 'creative'
                         ? 'Creative Inventory'
-                        : 'Inventory'}
+                        : 'Crafting'}
             </h2>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setSplitHalfMode((v) => !v)}
                 className={`mc-button px-2 py-1 text-[10px] cursor-pointer ${
-                  splitHalfMode ? 'ring-2 ring-[#fde047]' : ''
+                  splitHalfMode ? 'ring-2 ring-[#ffffa0]' : ''
                 }`}
                 title="Touch helper: Split/Place 1 item on tap"
               >
@@ -378,26 +539,32 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
               {(hud.activeContainer === 'inventory' || hud.activeContainer === 'crafting_table') && (
                 <button
                   onClick={() => setShowRecipeBook((v) => !v)}
-                  className="mc-button px-2.5 py-1 text-[10px] sm:text-[11px] cursor-pointer"
+                  className="mc-button px-2 py-1 text-[10px] flex items-center gap-1 cursor-pointer"
+                  title="Toggle Recipe Book"
                 >
-                  Recipes
+                  <svg viewBox="0 0 12 12" className="w-3.5 h-3.5">
+                    <rect x="2" y="1" width="8" height="10" fill="#2f6f24" stroke="#183b12" strokeWidth="1" />
+                    <rect x="3" y="2" width="6" height="8" fill="#4f9d3a" />
+                    <rect x="2" y="2" width="1" height="8" fill="#d97706" />
+                  </svg>
+                  <span>Recipes</span>
                 </button>
               )}
-              <button onClick={handleClose} className="mc-button px-2.5 py-1 text-[10px] sm:text-[11px] cursor-pointer">
-                Close
+              <button onClick={handleClose} className="mc-button px-2.5 py-1 text-[10px] cursor-pointer">
+                ✕
               </button>
             </div>
           </div>
 
-          {/* Enchanting Table UI */}
+          {/* Java Enchanting Table Parchment UI */}
           {hud.activeContainer === 'enchanting' && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#9f9f9f] p-2.5 border border-[#5f5f5f]">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#9f9f9f] p-2.5 border-2 border-[#555555]">
               <div className="flex flex-col items-center gap-1">
                 <ItemSlot
                   stack={selectedEnchantStack}
                   atlasCanvas={atlasCanvas}
                   size={48}
-                  placeholder="Tool"
+                  placeholder="Gear"
                 />
                 <span className="text-[10px] font-bold text-[#2f4f15]">
                   XP Lv: {hud.xpLevel}
@@ -407,11 +574,11 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
               <div className="flex-1 flex flex-col gap-1.5 w-full">
                 {!selectedEnchantStack ? (
                   <p className="text-[11px] text-[#2c2c2c] text-center">
-                    Tap any tool, sword, or armor piece below to enchant it.
+                    Select a tool, weapon, or armor piece below to enchant.
                   </p>
                 ) : enchantOptions.length === 0 ? (
                   <p className="text-[11px] text-[#7f1d1d] text-center">
-                    This item cannot be enchanted. Select a tool, weapon, or armor.
+                    This item cannot be enchanted.
                   </p>
                 ) : (
                   enchantOptions.map((opt, idx) => {
@@ -424,15 +591,11 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           if (!enchantTarget) return;
                           onEnchantItem(enchantTarget.zone, enchantTarget.index, opt.enchantment, opt.xpCost);
                         }}
-                        className={`mc-button px-3 py-1.5 text-xs flex items-center justify-between cursor-pointer ${
-                          affordable ? '' : 'opacity-50 cursor-not-allowed'
-                        }`}
+                        className="mc-enchant-btn px-3 py-1.5 text-xs flex items-center justify-between cursor-pointer"
                       >
-                        <span className="text-[#e9d5ff]">
-                          ✦ {opt.enchantment.label} {opt.enchantment.level}
-                        </span>
-                        <span className="text-[#80ff20] font-mc-mono">
-                          {hud.gameMode === 'creative' ? 'FREE' : `${opt.xpCost} Lv`}
+                        <span>✦ {opt.enchantment.label} {opt.enchantment.level}</span>
+                        <span className="text-[#80ff20] font-mc-mono font-bold">
+                          {hud.gameMode === 'creative' ? 'FREE' : `${opt.xpCost}`}
                         </span>
                       </button>
                     );
@@ -442,15 +605,38 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
             </div>
           )}
 
-          {/* Creative Mode Catalog */}
+          {/* Java Creative Inventory with Category Tabs */}
           {hud.activeContainer === 'creative' && (
             <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    ['all', 'All'],
+                    ['building', 'Blocks'],
+                    ['nature', 'Nature'],
+                    ['combat', 'Combat'],
+                    ['items', 'Items'],
+                  ] as [CreativeTab, string][]
+                ).map(([tabKey, label]) => (
+                  <button
+                    key={tabKey}
+                    onClick={() => setCreativeTab(tabKey)}
+                    className={`px-2 py-1 text-[10px] font-bold border cursor-pointer ${
+                      creativeTab === tabKey
+                        ? 'bg-[#c6c6c6] border-t-white border-l-white border-r-[#555] border-b-[#c6c6c6] text-[#1f1f1f]'
+                        : 'bg-[#8b8b8b] border-[#555] text-[#222] hover:bg-[#a0a0a0]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <input
                 type="text"
                 value={creativeSearch}
                 onChange={(e) => setCreativeSearch(e.target.value)}
-                placeholder="Search items..."
-                className="bg-[#1e1e1e] text-white px-2.5 py-1.5 text-xs border-2 border-[#3f3f3f] focus:outline-none"
+                placeholder="Search Items"
+                className="bg-[#000000] text-white px-2.5 py-1.5 text-xs border-2 border-[#a0a0a0] focus:outline-none focus:border-white"
               />
               <div className="grid grid-cols-9 gap-1 max-h-[200px] sm:max-h-[220px] overflow-y-auto p-1 bg-[#8b8b8b]/40">
                 {filteredCreative.map((id) => (
@@ -472,39 +658,49 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
             </div>
           )}
 
-          {/* Survival Inventory (Armor + 2x2 Crafting) */}
+          {/* Authentic Java Survival Inventory (Armor + Live Steve Paperdoll + 2x2 Crafting) */}
           {hud.activeContainer === 'inventory' && (
-            <div className="flex items-center justify-between gap-4 px-1">
-              {/* Armor column */}
-              <div className="flex flex-col gap-1">
-                {ARMOR_TYPES.map((slotType, idx) => (
-                  <ItemSlot
-                    key={slotType}
-                    stack={hud.armorSlots[idx]}
-                    atlasCanvas={atlasCanvas}
-                    size={40}
-                    placeholder={slotType.slice(0, 4)}
-                    onMouseDown={(e) =>
-                      handleSlotClick(
-                        e,
-                        () => hud.armorSlots[idx],
-                        (next) => onSetSlot('armor', idx, next),
-                        (s) => ITEMS[s.id]?.armorSlot === slotType
-                      )
-                    }
-                  />
-                ))}
+            <div className="flex items-center justify-between gap-3 sm:gap-5 px-0.5">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {/* 4 Armor Slots with Java Silhouettes */}
+                <div className="flex flex-col gap-1">
+                  {ARMOR_TYPES.map((slotType, idx) => (
+                    <ItemSlot
+                      key={slotType}
+                      stack={hud.armorSlots[idx]}
+                      atlasCanvas={atlasCanvas}
+                      size={slotSize < 38 ? 34 : 40}
+                      armorSilhouette={slotType}
+                      onMouseDown={(e) =>
+                        handleSlotClick(
+                          e,
+                          () => hud.armorSlots[idx],
+                          (next) => onSetSlot('armor', idx, next),
+                          (s) => ITEMS[s.id]?.armorSlot === slotType
+                        )
+                      }
+                    />
+                  ))}
+                </div>
+
+                {/* Live Interactive Steve Paperdoll Preview */}
+                <StevePaperdoll
+                  armorSlots={hud.armorSlots}
+                  heldStack={hud.hotbar[hud.selectedHotbar]}
+                  atlasCanvas={atlasCanvas}
+                  mousePos={mousePos}
+                />
               </div>
 
-              {/* 2x2 Crafting */}
-              <div className="flex items-center gap-3">
+              {/* 2x2 Crafting Grid -> Result */}
+              <div className="flex items-center gap-2 sm:gap-3">
                 <div className="grid grid-cols-2 gap-1">
                   {[0, 1, 3, 4].map((gridIdx) => (
                     <ItemSlot
                       key={gridIdx}
                       stack={craftGrid[gridIdx]}
                       atlasCanvas={atlasCanvas}
-                      size={42}
+                      size={slotSize < 38 ? 36 : 42}
                       onMouseDown={(e) =>
                         handleSlotClick(
                           e,
@@ -519,7 +715,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     />
                   ))}
                 </div>
-                <span className="text-lg font-bold text-[#4a4a4a]">→</span>
+                <svg viewBox="0 0 20 14" className="w-5 h-4 shrink-0">
+                  <path d="M1 5h11V2l7 5-7 5V9H1V5z" fill="#8b8b8b" stroke="#4a4a4a" strokeWidth="1" />
+                </svg>
                 <ItemSlot
                   stack={
                     matchedRecipe
@@ -527,7 +725,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       : null
                   }
                   atlasCanvas={atlasCanvas}
-                  size={44}
+                  size={slotSize < 38 ? 38 : 44}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     craftOne();
@@ -561,7 +759,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   />
                 ))}
               </div>
-              <span className="text-xl font-bold text-[#4a4a4a]">→</span>
+              <svg viewBox="0 0 22 15" className="w-6 h-4 shrink-0">
+                <path d="M1 5h13V1l7 6.5L14 14v-4H1V5z" fill="#8b8b8b" stroke="#4a4a4a" strokeWidth="1" />
+              </svg>
               <ItemSlot
                 stack={
                   matchedRecipe
@@ -578,9 +778,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
             </div>
           )}
 
-          {/* Furnace UI */}
+          {/* Java Furnace UI with Pixel Flame & Arrow */}
           {hud.activeContainer === 'furnace' && furnace && (
-            <div className="flex items-center justify-center gap-6 py-2">
+            <div className="flex items-center justify-center gap-5 py-2">
               <div className="flex flex-col items-center gap-2">
                 <ItemSlot
                   stack={furnace.input}
@@ -595,18 +795,28 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     )
                   }
                 />
-                <div className="w-7 h-5 bg-[#404040] border border-[#1a1a1a] relative overflow-hidden">
-                  <div
-                    className="absolute bottom-0 left-0 right-0 bg-[#f97316]"
-                    style={{
-                      height: `${
-                        furnace.maxBurnTime > 0
-                          ? Math.round((furnace.burnTime / furnace.maxBurnTime) * 100)
-                          : 0
-                      }%`,
-                    }}
+                {/* 14x14 Pixel Flame Indicator */}
+                <svg viewBox="0 0 14 14" className="w-7 h-7">
+                  <defs>
+                    <clipPath id="furnace-flame-clip">
+                      <rect x="0" y={14 - Math.round(burnRatio * 14)} width="14" height={Math.round(burnRatio * 14)} />
+                    </clipPath>
+                  </defs>
+                  <path
+                    d="M6 1h2v2h1v2h2v3h1v4H2V8h1V5h2V3h1V1z"
+                    fill="#525252"
                   />
-                </div>
+                  <path
+                    d="M6 1h2v2h1v2h2v3h1v4H2V8h1V5h2V3h1V1z"
+                    fill="#f97316"
+                    clipPath="url(#furnace-flame-clip)"
+                  />
+                  <path
+                    d="M6 5h2v3h2v4H4V8h2V5z"
+                    fill="#fde047"
+                    clipPath="url(#furnace-flame-clip)"
+                  />
+                </svg>
                 <ItemSlot
                   stack={furnace.fuel}
                   atlasCanvas={atlasCanvas}
@@ -623,14 +833,20 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 />
               </div>
 
-              <div className="w-16 h-4 bg-[#404040] border border-[#1a1a1a] relative overflow-hidden">
-                <div
-                  className="h-full bg-[#e5e5e5]"
-                  style={{
-                    width: `${Math.round((furnace.cookTime / furnace.maxCookTime) * 100)}%`,
-                  }}
+              {/* 22x15 Pixel Smelting Progress Arrow */}
+              <svg viewBox="0 0 22 15" className="w-12 h-8">
+                <defs>
+                  <clipPath id="furnace-arrow-clip">
+                    <rect x="0" y="0" width={Math.round(cookRatio * 22)} height="15" />
+                  </clipPath>
+                </defs>
+                <path d="M1 5h13V1l7 6.5L14 14v-4H1V5z" fill="#808080" />
+                <path
+                  d="M1 5h13V1l7 6.5L14 14v-4H1V5z"
+                  fill="#ffffff"
+                  clipPath="url(#furnace-arrow-clip)"
                 />
-              </div>
+              </svg>
 
               <ItemSlot
                 stack={furnace.output}
@@ -642,7 +858,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     e,
                     () => furnace.output,
                     (next) => onUpdateFurnace(activePosKey, { ...furnace, output: next }),
-                    () => false // prevent putting items into output slot
+                    () => false
                   )
                 }
               />
@@ -674,9 +890,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
             </div>
           )}
 
-          {/* Player Main 27-slot Inventory (hidden in pure Creative catalog except hotbar) */}
+          {/* Player Main 27-slot Inventory */}
           {hud.activeContainer !== 'creative' && (
             <div className="flex flex-col gap-1 border-t border-[#7c7c7c] pt-2">
+              <span className="text-[10px] font-bold text-[#444]">Inventory</span>
               <div className="grid grid-cols-9 gap-1">
                 {hud.inventory.map((s, idx) => (
                   <ItemSlot

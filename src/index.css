@@ -37,7 +37,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Authentic Minecraft Bedrock Edition beveled GUI panels */
+/* Authentic Minecraft: Java Edition beveled GUI panels */
 .mc-panel {
   background-color: #c6c6c6;
   border-top: 3px solid #ffffff;
@@ -56,61 +56,76 @@
 }
 
 .mc-slot:hover {
-  background-color: #a4a4a4;
+  background-color: #a3a3a3;
 }
 
+/* Authentic Minecraft: Java Edition widgets.png stone-grained buttons */
 .mc-button {
-  background-color: #6d6d6d;
-  color: #ffffff;
+  background-color: #6e6e6e;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.14) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 4px,
+      rgba(0, 0, 0, 0.04) 4px,
+      rgba(0, 0, 0, 0.04) 8px
+    );
+  color: #e0e0e0;
   text-shadow: 2px 2px 0 #383838;
-  border-top: 2px solid #a8a8a8;
-  border-left: 2px solid #a8a8a8;
-  border-right: 2px solid #3c3c3c;
-  border-bottom: 2px solid #3c3c3c;
+  border-top: 2px solid #aaaaaa;
+  border-left: 2px solid #aaaaaa;
+  border-right: 2px solid #545454;
+  border-bottom: 2px solid #545454;
   box-shadow: 0 0 0 2px #000000;
-  transition: transform 80ms ease, background-color 80ms ease;
+  transition: background-color 60ms ease, color 60ms ease;
 }
 
 .mc-button:hover:not(:disabled) {
-  background-color: #7c89a6;
-  border-top-color: #b9c5e3;
-  border-left-color: #b9c5e3;
-  border-right-color: #424b63;
-  border-bottom-color: #424b63;
+  background-color: #727fb0;
+  border-top-color: #bdc6ff;
+  border-left-color: #bdc6ff;
+  border-right-color: #46507d;
+  border-bottom-color: #46507d;
   color: #ffffa0;
 }
 
 .mc-button:active:not(:disabled) {
-  transform: translateY(1px);
+  background-color: #5b6691;
 }
 
 .mc-button:disabled {
-  background-color: #3f3f3f;
-  color: #9e9e9e;
-  border-top-color: #555555;
-  border-left-color: #555555;
-  border-right-color: #252525;
-  border-bottom-color: #252525;
+  background-color: #2d2d2d;
+  background-image: none;
+  color: #a0a0a0;
+  text-shadow: 1px 1px 0 #1a1a1a;
+  border-top-color: #424242;
+  border-left-color: #424242;
+  border-right-color: #1f1f1f;
+  border-bottom-color: #1f1f1f;
 }
 
-/* Signature Minecraft Bedrock Edition Ore UI Green Primary Action Button */
-.mc-button-green {
-  background-color: #3c8527;
-  color: #ffffff;
-  text-shadow: 2px 2px 0 #1f4d12;
-  border-top: 2px solid #63c744;
-  border-left: 2px solid #63c744;
-  border-right: 2px solid #225414;
-  border-bottom: 2px solid #225414;
+/* Java Edition Enchanting Table parchment buttons */
+.mc-enchant-btn {
+  background-color: #635542;
+  color: #fde68a;
+  text-shadow: 1px 1px 0 #261f16;
+  border-top: 2px solid #8c785c;
+  border-left: 2px solid #8c785c;
+  border-right: 2px solid #3c3226;
+  border-bottom: 2px solid #3c3226;
+  box-shadow: 0 0 0 1px #1a140e;
 }
 
-.mc-button-green:hover:not(:disabled) {
-  background-color: #499c31;
-  border-top-color: #7ee35d;
-  border-left-color: #7ee35d;
-  border-right-color: #286318;
-  border-bottom-color: #286318;
+.mc-enchant-btn:hover:not(:disabled) {
+  background-color: #796851;
   color: #ffffa0;
+}
+
+.mc-enchant-btn:disabled {
+  background-color: #483f33;
+  color: #8f8474;
+  opacity: 0.72;
 }
 
 .mc-text-shadow {
@@ -126,41 +141,46 @@
      0px  2px 0 #000000;
 }
 
-/* Authentic Bedrock Edition Hotbar & Touch UI frames */
+/* Authentic Java Edition Hotbar & Touch UI frames */
 .mc-hotbar {
-  background-color: rgba(18, 18, 18, 0.78);
-  border-top: 2px solid #5a5a5a;
-  border-left: 2px solid #5a5a5a;
-  border-right: 2px solid #2b2b2b;
-  border-bottom: 2px solid #2b2b2b;
-  box-shadow: 0 0 0 2px #000000;
+  background-color: rgba(16, 16, 16, 0.72);
+  border-top: 2px solid #2b2b2b;
+  border-left: 2px solid #2b2b2b;
+  border-right: 2px solid #484848;
+  border-bottom: 2px solid #484848;
+  box-shadow: 0 0 0 2px #0a0a0a;
 }
 
 .mc-hotbar-slot {
-  background-color: rgba(34, 34, 34, 0.72);
-  border-top: 2px solid #262626;
-  border-left: 2px solid #262626;
-  border-right: 2px solid #6b6b6b;
-  border-bottom: 2px solid #6b6b6b;
+  background-color: rgba(24, 24, 24, 0.52);
+  border: 1px solid rgba(72, 72, 72, 0.65);
+}
+
+.mc-hotbar-selected {
+  background-color: rgba(65, 65, 65, 0.55);
+  border: 2px solid #ffffff;
+  box-shadow:
+    inset 0 0 0 1px #7d7d7d,
+    0 0 0 2px #141414;
 }
 
 .mc-touch-btn {
-  background-color: rgba(96, 96, 96, 0.74);
-  border-top: 3px solid rgba(220, 220, 220, 0.85);
-  border-left: 3px solid rgba(220, 220, 220, 0.85);
-  border-right: 3px solid rgba(42, 42, 42, 0.9);
-  border-bottom: 3px solid rgba(42, 42, 42, 0.9);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.85);
+  background-color: rgba(84, 84, 84, 0.68);
+  border-top: 3px solid rgba(210, 210, 210, 0.8);
+  border-left: 3px solid rgba(210, 210, 210, 0.8);
+  border-right: 3px solid rgba(38, 38, 38, 0.88);
+  border-bottom: 3px solid rgba(38, 38, 38, 0.88);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.78);
   color: #ffffff;
   text-shadow: 2px 2px 0 #202020;
 }
 
 .mc-touch-btn-active {
-  background-color: rgba(132, 146, 174, 0.88);
+  background-color: rgba(114, 127, 176, 0.86);
   border-top: 3px solid #ffffff;
   border-left: 3px solid #ffffff;
-  border-right: 3px solid #485269;
-  border-bottom: 3px solid #485269;
+  border-right: 3px solid #46507d;
+  border-bottom: 3px solid #46507d;
   box-shadow: 0 0 0 2px #000000;
   color: #ffffa0;
 }

@@ -38,9 +38,11 @@ import {
   DroppedItemEntity,
   EnderPearlEntity,
   getMobDrops,
+  getPixelPartTexture,
   LitTntEntity,
   MobEntity,
   moveMobWithCollision,
+  PlayerCharacterModel,
   updateMobAmbientSounds,
 } from './mobs';
 import { soundEngine } from './audio';
@@ -62,8 +64,8 @@ const _cloudNight = new THREE.Color(0x232b3d);
 const _cloudDay = new THREE.Color(0xffffff);
 const _cloudSunset = new THREE.Color(0xffb088);
 
-const SAVE_KEY = 'minecraft_bedrock_edition_save_v1';
-const LEGACY_SAVE_KEY = 'minecraft_java_edition_save_v1';
+const SAVE_KEY = 'minecraft_java_edition_save_v1';
+const LEGACY_SAVE_KEY = 'minecraft_bedrock_edition_save_v1';
 
 interface ParticleItem {
   mesh: THREE.Mesh;
@@ -189,7 +191,7 @@ export class MinecraftEngine {
 
   // Camera & Viewmodel
   private cameraMode: 0 | 1 | 2 = 0;
-  private playerModel: ReturnType<typeof createPlayerCharacterModel>;
+  private playerModel: PlayerCharacterModel;
   private viewModelGroup: THREE.Group;
   private heldArmGroup: THREE.Group;
   private heldBlockMesh: THREE.Mesh;
@@ -470,25 +472,30 @@ export class MinecraftEngine {
     this.crackOverlay.visible = false;
     this.scene.add(this.crackOverlay);
 
-    // First-person held Bedrock arm + 3D textured voxel block + 3D extruded voxel item viewmodel
+    // First-person pixel-textured Steve arm + 3D textured voxel block + 3D extruded voxel item viewmodel
     this.viewModelGroup = new THREE.Group();
 
     this.heldArmGroup = new THREE.Group();
     const armSkin = new THREE.Mesh(
       new THREE.BoxGeometry(0.16, 0.16, 0.48),
-      new THREE.MeshLambertMaterial({ color: 0xd9a788 })
+      new THREE.MeshLambertMaterial({ color: 0xffffff, map: getPixelPartTexture(0xd9a788, 14) })
     );
     const armHandShade = new THREE.Mesh(
       new THREE.BoxGeometry(0.164, 0.04, 0.14),
-      new THREE.MeshLambertMaterial({ color: 0xc58d6b })
+      new THREE.MeshLambertMaterial({ color: 0xffffff, map: getPixelPartTexture(0xc58d6b, 10) })
     );
     armHandShade.position.set(0, -0.062, -0.16);
     const armSleeve = new THREE.Mesh(
-      new THREE.BoxGeometry(0.175, 0.175, 0.2),
-      new THREE.MeshLambertMaterial({ color: 0x1aa3a8 })
+      new THREE.BoxGeometry(0.176, 0.176, 0.2),
+      new THREE.MeshLambertMaterial({ color: 0xffffff, map: getPixelPartTexture(0x169c9d, 14) })
     );
     armSleeve.position.set(0, 0, 0.22);
-    this.heldArmGroup.add(armSkin, armHandShade, armSleeve);
+    const armCuff = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.18, 0.035),
+      new THREE.MeshLambertMaterial({ color: 0xffffff, map: getPixelPartTexture(0x117e80, 10) })
+    );
+    armCuff.position.set(0, 0, 0.11);
+    this.heldArmGroup.add(armSkin, armHandShade, armSleeve, armCuff);
     this.heldArmGroup.position.set(0.42, -0.35, -0.5);
     this.heldArmGroup.rotation.set(0.28, -0.38, 0.18);
 
@@ -512,8 +519,8 @@ export class MinecraftEngine {
     this.viewModelGroup.add(this.heldArmGroup, this.heldBlockMesh, this.heldSpriteMesh);
     this.camera.add(this.viewModelGroup);
 
-    // 3rd-person player model
-    this.playerModel = createPlayerCharacterModel();
+    // 3rd-person player model (Steve with layered hair, boots, armor & right-hand item)
+    this.playerModel = createPlayerCharacterModel(this.atlasTexture);
     this.playerModel.group.visible = false;
     this.scene.add(this.playerModel.group);
 
@@ -1583,12 +1590,12 @@ export class MinecraftEngine {
   }
 
   private getIsBlocking(): boolean {
-    // Bedrock Edition: blocking activates when sneaking OR holding Right-Click / mobile USE with a Shield
+    // Java Edition: Shield raises when holding Right-Click / mobile USE
     return (
       this.phase === 'playing' &&
       this.activeContainer === 'none' &&
       this.hotbar[this.selectedHotbar]?.id === 'shield' &&
-      (this.mouseRightDown || this.touchBlockToggle || this.isSneaking || this.touchSneakToggle)
+      (this.mouseRightDown || this.touchBlockToggle)
     );
   }
 
@@ -1602,10 +1609,14 @@ export class MinecraftEngine {
   }
 
   private getWeaponCooldownDuration(): number {
-    // Bedrock Edition: snappy responsive swing cadence without sluggish Java delay
+    // Authentic Java Edition 1.9-1.21 weapon recharge timings
     const id = this.hotbar[this.selectedHotbar]?.id;
-    if (id === 'mace') return 0.45;
-    return 0.22;
+    if (!id) return 0.35;
+    if (id === 'mace') return 0.85;
+    const def = ITEMS[id];
+    if (def?.toolCategory === 'axe') return 0.85;
+    if (def?.toolCategory === 'sword') return 0.62;
+    return 0.4;
   }
 
   private triggerSwing() {
@@ -1634,7 +1645,7 @@ export class MinecraftEngine {
   }
 
   private spawnDroppedItem(stack: ItemStack, pos: THREE.Vector3, vel?: THREE.Vector3, delay = 0.25) {
-    const mesh = createDroppedItemMesh(stack);
+    const mesh = createDroppedItemMesh(stack, this.atlasTexture, this.atlasCanvas);
     mesh.position.copy(pos);
     this.scene.add(mesh);
     this.droppedItems.push({
@@ -1720,10 +1731,14 @@ export class MinecraftEngine {
     }
 
     if (hitMob) {
-      if (this.attackCooldown > 0) return;
-      // Bedrock Edition snappy full-power melee hits + falling criticals + 1.21 Mace smash
-      const isCrit = !this.onGround && this.playerVel.y < -0.5;
-      let dmg = this.getHeldDamage() * (isCrit ? 1.5 : 1);
+      // Java Edition 1.9-1.21 attack cooldown damage scaling + falling criticals + 1.21 Mace smash
+      const charge =
+        this.attackCooldownMax > 0
+          ? THREE.MathUtils.clamp(1 - this.attackCooldown / this.attackCooldownMax, 0, 1)
+          : 1;
+      const chargeMult = 0.25 + 0.75 * charge * charge;
+      const isCrit = charge >= 0.85 && !this.onGround && this.playerVel.y < -0.5;
+      let dmg = this.getHeldDamage() * chargeMult * (isCrit ? 1.5 : 1);
 
       // 1.21 Mace Smash Attack when falling
       const heldId = this.hotbar[this.selectedHotbar]?.id;
@@ -3368,6 +3383,15 @@ export class MinecraftEngine {
 
     const headPos = _vec3.set(this.playerPos.x + shakeX, this.playerPos.y + eyeHeight + bob + shakeY, this.playerPos.z);
 
+    if (this.isSwinging) {
+      this.swingProgress += dt * 6.8;
+      if (this.swingProgress >= 1) {
+        this.isSwinging = false;
+        this.swingProgress = 0;
+      }
+    }
+    const swingWave = Math.sin(this.swingProgress * Math.PI);
+
     if (this.cameraMode === 0) {
       this.camera.position.copy(headPos);
       this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
@@ -3384,13 +3408,31 @@ export class MinecraftEngine {
       this.playerModel.group.visible = true;
       this.playerModel.group.position.copy(this.playerPos);
       this.playerModel.group.rotation.y = this.yaw + Math.PI;
-      this.playerModel.head.rotation.x = this.pitch;
-      const legSwing = Math.sin(this.walkBobPhase) * 0.5;
+
+      this.playerModel.updateEquipment(
+        this.hotbar[this.selectedHotbar] ?? null,
+        this.armorSlots,
+        this.atlasCanvas
+      );
+
+      const moveSpeed = Math.hypot(this.playerVel.x, this.playerVel.z);
+      const strideAmp = Math.min(0.65, moveSpeed / 7.5);
+      const legSwing = Math.sin(this.walkBobPhase) * strideAmp;
+      const armSwing = Math.sin(this.walkBobPhase) * strideAmp * 0.75;
+
+      // Crouch & 3D sprint-swim body posture
+      this.playerModel.bodyPivot.rotation.x = this.isSwimming ? 1.28 : this.isSneaking ? 0.24 : 0;
+      this.playerModel.bodyPivot.position.y = this.isSwimming ? 0.48 : this.isSneaking ? -0.14 : 0;
+      this.playerModel.head.rotation.x = this.isSwimming ? this.pitch - 1.15 : this.pitch;
+
       this.playerModel.legs[0].rotation.x = legSwing;
       this.playerModel.legs[1].rotation.x = -legSwing;
+      this.playerModel.arms[0].rotation.x = -armSwing;
+      this.playerModel.arms[1].rotation.x = armSwing - swingWave * 1.45 - (this.getIsBlocking() ? 0.85 : 0);
+      this.playerModel.arms[1].rotation.z = this.getIsBlocking() ? -0.38 : 0.04;
     }
 
-    // Expressive Bedrock Edition "hand dancing object" viewmodel animation
+    // Expressive Java Edition first-person viewmodel animation
     this.idleBreathPhase += dt * 2.1;
     this.equipProgress = Math.min(1, this.equipProgress + dt * 5.2);
     this.sprintBlend = THREE.MathUtils.damp(this.sprintBlend, this.isSprinting ? 1 : 0, 10, dt);
@@ -3400,19 +3442,10 @@ export class MinecraftEngine {
       this.eatAnimTimer = Math.max(0, this.eatAnimTimer - dt);
     }
 
-    if (this.isSwinging) {
-      this.swingProgress += dt * 6.8;
-      if (this.swingProgress >= 1) {
-        this.isSwinging = false;
-        this.swingProgress = 0;
-      }
-    }
-
     const eqInv = 1 - this.equipProgress;
     const equipDrop = eqInv * eqInv * 0.36;
     const equipTilt = eqInv * 0.65;
 
-    const swingWave = Math.sin(this.swingProgress * Math.PI);
     const swingSweep = Math.sin(this.swingProgress * Math.PI * 1.15);
     const eatWave = this.eatAnimTimer > 0 ? Math.abs(Math.sin(this.eatAnimTimer * 28)) * 0.055 : 0;
 
